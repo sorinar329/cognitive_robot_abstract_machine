@@ -96,8 +96,10 @@ items:
     fixtures, task joint positions kept
   branch: robocasa-loader-fidelity
   track: core
+  pull_request_number: 43
+  session: https://claude.ai/code/session_01Meb8t8hZk8xAB2ZF2VEBU9
   depends_on: []
-  status: not started
+  status: in progress
   notes: semantic_digital_twin loader and layout. Old commits 251bef7f, 8b33ce21, 61ada88d,
     9bc8c0f2. Draft PR into the fork's main, built clean from main with its own tests; the
     user opens the cram2 PR.
