@@ -1,10 +1,10 @@
 Plan
-- Failing test first: the lift goal stays put when the object turns in the hand.
-- Lift retreat_distance straight up from the tool frame; adapt what relied on the old lift only where its contract changes (ask first).
-- Run the pick-up tests and the multi-robot designator tests (Garmi included); krrood format/check.
+- Keep #44 a draft into the fork's main until the user reviews it; the user opens the cram2 PR.
 
 Done
-- Branch pick-up-lifts-straight-up from fork main e4afbef9e5; draft PR #44. 298edfed is experiment-only (main has position_threshold), left for the first experiment.
+- Lift straight up from the tool frame (commit after bootstrap); new test red before the fix.
+- Agreed with the user: the expansion test checks the motions up to the grasp; the two-arm cup test places the far cup 0.2 m aside (0.3 m beyond Tiago with the full lift).
+- 427 passed / 14 skipped incl. Garmi; actions+plan 313 passed; krrood check clean.
 
 Next
-- The failing test.
+- The user's review. 298edfed (position_threshold) goes on the integration branch with the first experiment.
