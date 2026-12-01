@@ -1,9 +1,9 @@
 Plan
-- Tests first, then each part: seed + fixture_updates; RoboCasaLayout lowering; RoboCasa's inertials; Floor annotation; referenced_fixtures; joint positions.
-- Run test_robocasa (baseline 30 passed), krrood format/check; fill the PR's Tests section.
+- Keep #43 a draft into the fork's main until the user reviews it; the user opens the cram2 PR.
 
 Done
-- Branch robocasa-loader-fidelity from fork main e4afbef9e5 (fork main fast-forwarded to cram2); draft PR #43.
+- c143039ce9: seed + fixture_updates, RoboCasaLayout lowering, RoboCasa's inertials, joint positions, Floor, referenced_fixtures, docs, loader fixture in conftest.
+- test_robocasa 100 passed (30 before); each part's test fails without it; krrood check clean. PR description complete.
 
 Next
-- The seed and fixture updates, with their tests.
+- The user's review. Then merge the branch into hsr-robocasa-integration for the first experiment.
