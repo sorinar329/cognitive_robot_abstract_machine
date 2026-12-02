@@ -94,8 +94,10 @@ items:
   title: Tell how far ahead the HSR's arm reaches a pose, and with which joints
   branch: hsr-arm-reach
   track: core
+  pull_request_number: 45
+  session: https://claude.ai/code/session_01Meb8t8hZk8xAB2ZF2VEBU9
   depends_on: []
-  status: not started
+  status: in progress
   notes: semantic_digital_twin robots. Old commit 38afab6b. Draft PR into the fork's main,
     built clean from main with its own tests; the user opens the cram2 PR.
 - id: pick-up-lift
