@@ -1,9 +1,9 @@
 Plan
-- Port HSRBArmPlane from old commit 38afab6b into semantic_digital_twin/robots (the plan puts it in core, not experiments), in line with AGENTS.md: names, a custom exception for an unreachable height, the goals and their reach as one dataclass.
-- Tests first: joint positions reach a pose, the reached distance is listed, a goal is reached only from where it lies at a listed distance, an unreachable height raises.
+- Keep #45 a draft into the fork's main until the user reviews it; the user opens the cram2 PR.
 
 Done
-- Branch and draft PR #45 into the fork's main.
+- HSRBArmPlane ported from 38afab6b into semantic_digital_twin/robots (367e1eacbe): JointState result, HSRBArmReach, HSRBToolFrameHeightUnreachableError.
+- 10 new tests; rolled-hand case red without the wrist roll. test_robots 301 passed (DAiSy errors are local: ur_robot_driver missing). krrood check clean.
 
 Next
-- Implement, run test_robots, krrood check; update the PR body.
+- The user's review. The experiments' base-placement search uses it on the integration branch.
