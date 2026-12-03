@@ -1,5 +1,5 @@
 Plan
-- Keep #44 a draft into the fork's main until the user reviews it; the user opens the cram2 PR.
+- Open upstream as cram2#1133 (opened by the user, head 238dfa1342). Pushes to the branch now need the user's go-ahead; review replies are the user's.
 
 Done
 - Lift straight up from the tool frame (commit after bootstrap); new test red before the fix.
@@ -7,4 +7,4 @@ Done
 - Merged main (38e92ca714) as 238dfa1342, after 49fc286ade as 17b9d9c07c: renamed spatial types, keyword grasp_pose. 427 passed / 14 skipped incl. Garmi; actions+plan 314 passed; krrood check clean.
 
 Next
-- The user's review. 298edfed (position_threshold) goes on the integration branch with the first experiment.
+- Upstream review of cram2#1133 (label to add: bug-fix). 298edfed (position_threshold) goes on the integration branch with the first experiment.
