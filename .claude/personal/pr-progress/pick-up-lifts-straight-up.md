@@ -1,6 +1,6 @@
 Plan
 - Open upstream as cram2#1133 (opened by the user, head 238dfa1342). Pushes to the branch now need the user's go-ahead; review replies are the user's.
-- Review round 1 on cram2#1133 (LucaKro changes requested, Tigul approved): both ask for spatial types instead of .to_np(). Fixed locally as e3cde508a5, not pushed; awaiting the user's go-ahead.
+- Review round 1 on cram2#1133 (LucaKro changes requested, Tigul approved): both ask for spatial types instead of .to_np(). Fixed as e3cde508a5, pushed on the user's go-ahead; the user replies to and resolves the threads.
 
 Done
 - Lift straight up from the tool frame (commit after bootstrap); new test red before the fix.
@@ -8,4 +8,4 @@ Done
 - Merged main (38e92ca714) as 238dfa1342, after 49fc286ade as 17b9d9c07c: renamed spatial types, keyword grasp_pose. 427 passed / 14 skipped incl. Garmi; actions+plan 314 passed; krrood check clean.
 
 Next
-- Push e3cde508a5 on the user's go-ahead; the user replies to the threads. Upstream review of cram2#1133 (label to add: bug-fix). 298edfed (position_threshold) goes on the integration branch with the first experiment.
+- Upstream review of cram2#1133 (label to add: bug-fix). 298edfed (position_threshold) goes on the integration branch with the first experiment.
