@@ -8,10 +8,11 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
-from probabilistic_model.causal_structure.exceptions import UnknownGraphNode
-from probabilistic_model.causal_structure.graph import (
+from krrood.probabilistic_models.causal_structure.exceptions import UnknownGraphNode
+from krrood.probabilistic_models.causal_structure.graph import (
     CausalGraph,
     EdgeMark,
+    EdgeMarkedGraph,
     GraphEdge,
     GraphNode,
 )
@@ -27,6 +28,9 @@ from krrood.entity_query_language.core.mapped_variable import (
     Attribute,
     Call,
     MappedVariable,
+)
+from krrood.parametrization.feature_extraction.exchangeable_relation import (
+    ExchangeableRelation,
 )
 
 # %% what a causal relation connects
@@ -93,15 +97,10 @@ class AttributeEndpoint(CausalEndpoint):
 
 
 @dataclass(kw_only=True, frozen=True)
-class StatisticEndpoint(CausalEndpoint):
+class AggregationStatisticEndpoint(CausalEndpoint, ABC):
     """
     An aggregation statistic over the parts in one of the collections of the class, or
     of every part in one of its collections.
-    """
-
-    statistic: Call
-    """
-    The symbolic call of the statistic method.
     """
 
     collection: WrappedField | None = None
@@ -111,12 +110,57 @@ class StatisticEndpoint(CausalEndpoint):
     """
 
     @property
+    @abstractmethod
+    def statistic_name(self) -> str:
+        """
+        :return: The name of the statistic, as the circuit of the parts names it.
+        """
+
+    @property
     def name(self) -> str:
         if self.collection is None:
-            return self.statistic._name_
+            return self.statistic_name
         return ".".join(
-            [self.collection.clazz.name, self.collection.name, self.statistic._name_]
+            [self.collection.clazz.name, self.collection.name, self.statistic_name]
         )
+
+
+@dataclass(kw_only=True, frozen=True)
+class StatisticEndpoint(AggregationStatisticEndpoint):
+    """
+    An aggregation statistic the class declares.
+    """
+
+    statistic: Call
+    """
+    The symbolic call of the statistic method.
+    """
+
+    @property
+    def statistic_name(self) -> str:
+        return self.statistic._name_
+
+
+@dataclass(kw_only=True, frozen=True)
+class PartClassCountEndpoint(AggregationStatisticEndpoint):
+    """
+    The number of parts of one concrete class in one exchangeable relation, which the
+    circuit models without the class declaring it.
+    """
+
+    relation: ExchangeableRelation
+    """
+    The relation holding the parts.
+    """
+
+    part_class: type
+    """
+    The concrete class of the parts counted.
+    """
+
+    @property
+    def statistic_name(self) -> str:
+        return self.relation.count_name(part_class=self.part_class)
 
 
 # %% the relation
@@ -147,6 +191,12 @@ class CausalRelation(ClassRelation):
     mark_at_second: EdgeMark
     """
     What the relation shows at :attr:`second`.
+    """
+
+    scope: str | None = None
+    """
+    The name of the collection whose table the relation was learned from, for a
+    structure learned one graph per collection; ``None`` for the class table.
     """
 
     def edge_among(self, *, node_of: dict[str, GraphNode]) -> GraphEdge:
@@ -213,13 +263,27 @@ class CausalRelationsOfClass:
         for relation in relations:
             self.class_diagram.add_relation(relation=relation)
 
-    def causal_graph(self, *, nodes: list[GraphNode]) -> CausalGraph:
+    def causal_graph(
+        self,
+        *,
+        nodes: list[GraphNode],
+        graph_class: type[EdgeMarkedGraph] = CausalGraph,
+        scope: str | None = None,
+    ) -> EdgeMarkedGraph:
         """
         :param nodes: A node for each variable the relations connect, and any others.
-        :return: The graph over the nodes, with one edge per relation.
+        :param graph_class: The kind of graph the relations are read as.
+        :param scope: The scope whose relations to read, as :attr:`CausalRelation.scope`
+            names it.
+        :return: The graph over the nodes, with one edge per relation of the scope.
         :raises UnknownGraphNode: If a relation connects a variable no node stands for.
         """
         node_of = {node.name: node for node in nodes}
-        return CausalGraph.from_edges(
-            nodes, [relation.edge_among(node_of=node_of) for relation in self.relations]
+        return graph_class.from_edges(
+            nodes=nodes,
+            edges=[
+                relation.edge_among(node_of=node_of)
+                for relation in self.relations
+                if relation.scope == scope
+            ],
         )

@@ -11,7 +11,9 @@ from unittest.mock import Mock
 
 import numpy as np
 import pytest
-from krrood_spatial_math.spatial_types import HomogeneousTransformationMatrix
+from krrood_spatial_math.spatial_types import (
+    HomogeneousTransformationMatrix3Dimensional,
+)
 from py_trees.common import Status
 from semantic_digital_twin.datastructures.camera_model import (
     CameraModality,
@@ -39,7 +41,7 @@ from ._perception_world import FrameName, camera_pose
 
 
 # %% Acquisition fixture
-@dataclass
+@dataclass(kw_only=True)
 class ReaderPipeline:
     """
     A pipeline with a controlled source of sensor data.
@@ -49,6 +51,7 @@ class ReaderPipeline:
     """
     Annotator receiving the controlled camera data.
     """
+
     pipeline: Pipeline
     """
     Pipeline owning the CAS.
@@ -72,7 +75,9 @@ def reader_pipeline() -> ReaderPipeline:
     )
     reader = CollectionReaderAnnotator(descriptor)
     pipeline = Pipeline(children=[reader])
-    return ReaderPipeline(reader, pipeline, camera_interface)
+    return ReaderPipeline(
+        reader=reader, pipeline=pipeline, camera_interface=camera_interface
+    )
 
 
 # %% Single-reader configuration
@@ -89,6 +94,63 @@ def test_collection_reader_descriptor_uses_configured_camera_interface(
 
 
 # %% Acquisition lifecycle
+
+
+def test_collection_reader_waits_after_dropped_frame(
+    reader_pipeline: ReaderPipeline,
+) -> None:
+    """
+    A rejected acquisition cannot advance downstream annotators.
+    """
+    reader_pipeline.camera_interface.has_new_data.return_value = True
+    reader_pipeline.camera_interface.set_data.return_value = False
+    original_cas = reader_pipeline.pipeline.cas
+    assert reader_pipeline.reader.update() == Status.RUNNING
+    assert reader_pipeline.pipeline.cas is original_cas
+
+
+def test_collection_reader_preserves_timers_after_dropped_frame(
+    reader_pipeline: ReaderPipeline,
+) -> None:
+    """
+    A dropped acquisition preserves processing and acquisition wait timers.
+    """
+    reader_pipeline.camera_interface.has_new_data.return_value = True
+    reader_pipeline.camera_interface.set_data.return_value = False
+    original_timer = reader_pipeline.pipeline.processing_start_time
+    reader_pipeline.reader.start_timer = original_timer
+
+    assert reader_pipeline.reader.update() == Status.RUNNING
+
+    assert reader_pipeline.pipeline.processing_start_time == original_timer
+    assert reader_pipeline.reader.start_timer == original_timer
+
+
+@pytest.mark.parametrize("delivery_result", [None, True])
+def test_collection_reader_commits_only_successful_acquisition(
+    reader_pipeline: ReaderPipeline, delivery_result: bool | None
+) -> None:
+    """
+    Retrying a dropped frame publishes only the accepted CAS with the next identifier.
+    """
+    reader_pipeline.camera_interface.has_new_data.return_value = True
+    reader_pipeline.camera_interface.set_data.side_effect = [False, delivery_result]
+    original_cas = reader_pipeline.pipeline.cas
+
+    assert reader_pipeline.reader.update() == Status.RUNNING
+    assert reader_pipeline.reader.update() == Status.SUCCESS
+
+    dropped_cas = reader_pipeline.camera_interface.set_data.call_args_list[0].kwargs[
+        "cas"
+    ]
+    accepted_cas = reader_pipeline.camera_interface.set_data.call_args_list[1].kwargs[
+        "cas"
+    ]
+    assert dropped_cas is not original_cas
+    assert accepted_cas is not dropped_cas
+    assert reader_pipeline.pipeline.cas is accepted_cas
+    assert accepted_cas.cas_id == original_cas.cas_id + 1
+    assert reader_pipeline.reader.start_timer is None
 
 
 def test_collection_reader_waits_without_replacing_cas(
@@ -211,7 +273,9 @@ class PlacesItsFixedCamera(CameraInterface):
         )
 
 
-def fixed_camera_at(world_T_camera: HomogeneousTransformationMatrix) -> CameraInterface:
+def fixed_camera_at(
+    world_T_camera: HomogeneousTransformationMatrix3Dimensional,
+) -> CameraInterface:
     """
     :param world_T_camera: The pose of the camera in the world frame.
     :return: A camera interface whose configuration fixes its camera at
@@ -257,7 +321,7 @@ class TestCameraPoseOfAFrame:
 
         world_T_camera = pipeline.cas.camera_observation.world_T_camera
         assert world_T_camera.child_frame is pipeline.world.get_body_by_name(
-            FrameName.CAMERA
+            name=FrameName.CAMERA
         )
         assert np.allclose(
             world_T_camera.to_np(),
@@ -269,7 +333,7 @@ class TestCameraPoseOfAFrame:
     ) -> None:
         world = World()
         with world.modify_world():
-            world.add_body(Body(name=PrefixedName("root_of_another_world")))
+            world.add_body(body=Body(name=PrefixedName(name="root_of_another_world")))
         pipeline = pipeline_reading(fixed_camera_at(camera_pose()))
         pipeline.world = world
         [reader] = pipeline.children
