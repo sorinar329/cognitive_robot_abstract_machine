@@ -1480,9 +1480,9 @@ class ContactCategories(IntFlag):
     """
     A set of MuJoCo's 32 contact categories, one bit each.
 
-    Only the first category has a name: MuJoCo puts every geom into it by default, so by
-    default every geom collides with every other one. Every other bit is a category of
-    the model's own choosing, so a mask may hold bits beyond the named ones.
+    MuJoCo puts every geom into :attr:`DEFAULT`, so by default every geom collides with
+    every other one. Every bit without a name is a category of the model's own choosing,
+    so a mask may hold bits beyond the named ones.
     """
 
     NONE = 0
@@ -1493,6 +1493,13 @@ class ContactCategories(IntFlag):
     DEFAULT = 1
     """
     The category MuJoCo puts every geom into unless told otherwise.
+    """
+
+    FIXTURE = 1 << 30
+    """
+    The category a fixture's geoms offer in place of :attr:`DEFAULT`. Every geom that
+    accepts :attr:`DEFAULT` accepts it too, except a fixture's, so fixtures never
+    collide with each other.
     """
 
 
@@ -2965,6 +2972,7 @@ class MujocoBuilder(MultiSimBuilder):
 
     def _end_build(self, *, file_path: str) -> None:
         self._build_contact_exclusions()
+        self._build_fixture_contact_categories()
         self._build_equalities()
         self._build_tendons()
         self.spec.compile()
@@ -3584,6 +3592,57 @@ class MujocoBuilder(MultiSimBuilder):
                         body_to_robot=body_to_robot,
                         excluded=excluded,
                     )
+
+    def _build_fixture_contact_categories(self) -> None:
+        """
+        Keep the :attr:`fixtures` from colliding with each other, while every other body
+        still collides with them as before: a fixture's geoms offer
+        :attr:`ContactCategories.FIXTURE` in place of :attr:`ContactCategories.DEFAULT`,
+        and every other geom accepting :attr:`ContactCategories.DEFAULT` accepts both.
+        """
+        fixtures = self.fixtures
+        for body in self.world.bodies_with_collision:
+            for geom in self.body_spec_of(entity=body).geoms:
+                if body in fixtures and geom.contype & ContactCategories.DEFAULT:
+                    geom.contype = (
+                        geom.contype & ~ContactCategories.DEFAULT
+                    ) | ContactCategories.FIXTURE
+                elif body not in fixtures and (
+                    geom.conaffinity & ContactCategories.DEFAULT
+                ):
+                    geom.conaffinity |= ContactCategories.FIXTURE
+
+    @property
+    def fixtures(self) -> set[Body]:
+        """
+        The colliding bodies that stay where the scene puts them, moving at most on
+        joints nothing drives, such as a cabinet and its drawers: every body that no
+        free connection, no servo and no robot carries.
+        """
+        robot_bodies = set(self.world.robot_body_to_robot_mapping)
+        actuated_degree_of_freedom_ids = {
+            degree_of_freedom.id
+            for actuator in self.world.actuators
+            for degree_of_freedom in actuator.dofs
+        }
+        fixtures = set()
+        for body in self.world.bodies_with_collision:
+            chain = self.world.compute_chain_of_kinematic_structure_entities(
+                root=self.world.root, tip=body
+            )
+            if not any(
+                entity in robot_bodies
+                or isinstance(entity.parent_connection, Connection6DoF)
+                or {
+                    degree_of_freedom.id
+                    for degree_of_freedom in entity.parent_connection.dofs
+                }
+                & actuated_degree_of_freedom_ids
+                for entity in chain
+                if entity.parent_connection is not None
+            ):
+                fixtures.add(body)
+        return fixtures
 
     def _exclude_robot_contact(
         self,
