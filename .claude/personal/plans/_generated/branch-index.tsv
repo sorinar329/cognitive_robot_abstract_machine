@@ -10,15 +10,12 @@ segmind-wind-farm-detectors	offshore-wind-farm-demo
 cramera-statechart-tabs	offshore-wind-farm-demo
 wind-farm-controller	offshore-wind-farm-demo
 offshore-demo-scenario	offshore-wind-farm-demo
-descriptor-characteristics	ontomatic-port
-descriptor-provenance	ontomatic-port
 terminology-model	ontomatic-port
 abox-loader	ontomatic-port
 owl2rl-consistency-check	ontomatic-port
 closure-verification	ontomatic-port
 owl2bench-experiments	ontomatic-port
 relation-path-unification	ontomatic-port
-ontology-extraction	ontomatic-port
 ontology-axioms	ontomatic-port
 ontology-inference	ontomatic-port
 ontology-code-generation	ontomatic-port
