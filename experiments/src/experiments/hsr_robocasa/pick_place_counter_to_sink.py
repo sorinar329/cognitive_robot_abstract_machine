@@ -193,14 +193,20 @@ class PickPlaceCounterToSink(HSRRoboCasaTask):
 # %% running it
 
 
-def main(*, seed: int = 0, headless: bool = False) -> None:
+def main(*, seed: int = 0, headless: bool = False) -> bool:
     """
-    Run the task.
+    Run the task and report whether RoboCasa counts it as done at its end.
 
     :param seed: The seed RoboCasa samples the task's objects and their places with.
     :param headless: Whether the physics runs without a viewer.
+    :return: Whether the task succeeded.
     """
-    PickPlaceCounterToSink(seed=seed, headless=headless).run()
+    task = PickPlaceCounterToSink(seed=seed, headless=headless)
+    succeeded = task.is_successful(world=task.run())
+    print(
+        f"PickPlaceCounterToSink, seed {seed}: {'succeeded' if succeeded else 'failed'}"
+    )
+    return succeeded
 
 
 if __name__ == "__main__":
