@@ -41,6 +41,8 @@ from semantic_digital_twin.specifications.worlds import WorldSpecification
 from semantic_digital_twin.world import World
 from semantic_digital_twin.world_description.world_entity import Body
 
+from experiments.hsr_robocasa.success_condition import RoboCasaSuccessCondition
+
 with robocasa_version_assertions_relaxed():
     from robocasa.models.scenes.scene_registry import LayoutType, StyleType
 
@@ -159,6 +161,12 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
     The task as RoboCasa composed it, loaded by :meth:`build_scene`.
     """
 
+    environment: Any = field(init=False)
+    """
+    The RoboCasa environment :attr:`task` was composed in, kept so that RoboCasa can
+    judge the task's outcome.
+    """
+
     @classproperty
     def task_name(cls) -> str:
         """
@@ -174,13 +182,15 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
         own world, so that the objects' free joints stay at the top level of the scene,
         where MuJoCo needs them.
         """
-        self.task = RoboCasaDatasetLoader().load_task(
+        loader = RoboCasaDatasetLoader()
+        self.environment = loader.build_task_environment(
             task_name=self.task_name,
             layout_id=self.layout,
             style_id=self.style,
             seed=self.seed,
             fixture_updates=self.fixture_updates,
         )
+        self.task = loader.load_task_from_environment(environment=self.environment)
         return self.task.world
 
     @property
@@ -248,6 +258,19 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
             cone=self.friction_cone,
             impratio=self.impedance_ratio,
             noslip_iterations=self.no_slip_iterations,
+        )
+
+    # %% the outcome
+
+    def is_successful(self, *, world: World) -> bool:
+        """
+        :param world: The world the task was performed in, in its final state.
+        :return: Whether RoboCasa counts the task as done in ``world``, taking the HSR's
+            hand for its own robot's.
+        """
+        [arm] = self.robot_in(world=world).all_arms
+        return RoboCasaSuccessCondition(environment=self.environment).is_met(
+            world=world, hand=arm.end_effector.tool_frame
         )
 
     # %% where the HSR stands
