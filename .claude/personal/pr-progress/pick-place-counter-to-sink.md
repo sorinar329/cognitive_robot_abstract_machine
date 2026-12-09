@@ -1,14 +1,14 @@
 Branch `pick-place-counter-to-sink`: draft PR #49 into `hsr-robocasa-integration` (fork PR #39).
 
 Plan
-- PickPlaceCounterToSink for the HSR in the 75% kitchen, judged by RoboCasa's own `_check_success()` (runner in #47).
+- PickPlaceCounterToSink for the HSR, judged by RoboCasa's own check; move to the 50% kitchen once the core branches land.
 
 Done
-- #49 head 35f6f5717f: task + main printing RoboCasa's verdict; branch has integration 286342065e merged in; PR diff is only the task file.
-- #47 head 44d3c19dc7: runner keeps the environment, RoboCasaSuccessCondition, is_successful, 3 tests; description updated.
-- Integration pushed at 286342065e (main + #46 + #47 + #48); overview doc updated.
-- Core branch robocasa-fixture-interiors dropped; patch in scratchpad robocasa-fixture-interiors.patch.
+- Fork main synced to cram2 main 7210140f7b; integration abd889b0d7; #49 head e664dcb635 (diff = task file only).
+- Core branch mujoco-stepped-simulation-reads-back-once (worktree, uncommitted): read back once per step_simulation; 2 tests; MuJoCo/coraplex tests pass; seed 1 67 s -> 38 s.
+- Core branch robocasa-placement-heights-lowered-with-kitchen (worktree, uncommitted): LoweredPlacementHeights + placement_height_factor in loader, drawer walls scaled in layout; 5 tests; seed 1 succeeds at 50% (43 s).
 
 Next
-- Sync fork main with cram2 main (7210140f7b), merge into integration.
-- State-copy speedup, 50% z_range, RViz uneven mesh (seed 0); decide cram2#1155.
+- On approval: commit + push both core branches, draft PRs into fork main, merge into integration.
+- Runner (#47): pass placement_height_factor=floor_standing_height_factor; maybe default 0.5.
+- Seed 2 (and seed 2 at 50%): object wider than HSR gripper opening across the planned grasp.
