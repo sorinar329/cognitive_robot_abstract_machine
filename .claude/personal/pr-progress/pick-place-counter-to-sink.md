@@ -1,14 +1,14 @@
 Branch `pick-place-counter-to-sink`: draft PR #49 into `hsr-robocasa-integration` (fork PR #39).
 
 Plan
-- PickPlaceCounterToSink for the HSR in the 75% kitchen, judged by RoboCasa's own `_check_success()`.
-- The runner keeps RoboCasa's environment; `RoboCasaSuccessCondition` copies joints, object poses and the hand position into it.
+- PickPlaceCounterToSink for the HSR in the 75% kitchen, judged by RoboCasa's own `_check_success()` (runner in #47).
 
 Done
-- Task committed and pushed (588f398939), PR #49 opened as draft.
-- RoboCasa-checker version written, uncommitted for review: success_condition.py, robocasa_task.py (environment field, is_successful), main, 3 tests; 7 tests pass; seeds 1 and 2 succeed (69 s, 78 s).
-- Own checker (exceptions.py, success_conditions.py, its test) removed; copies in scratchpad own_success_check/.
+- #49 head 35f6f5717f: task + main printing RoboCasa's verdict; branch has integration 286342065e merged in; PR diff is only the task file.
+- #47 head 44d3c19dc7: runner keeps the environment, RoboCasaSuccessCondition, is_successful, 3 tests; description updated.
+- Integration pushed at 286342065e (main + #46 + #47 + #48); overview doc updated.
+- Core branch robocasa-fixture-interiors dropped; patch in scratchpad robocasa-fixture-interiors.patch.
 
 Next
-- User reviews; then commit the check (runner part belongs to #47's branch) and push.
-- Decide fate of core branch robocasa-fixture-interiors (not needed by RoboCasa's check).
+- Sync fork main with cram2 main (7210140f7b), merge into integration.
+- State-copy speedup, 50% z_range, RViz uneven mesh (seed 0); decide cram2#1155.
