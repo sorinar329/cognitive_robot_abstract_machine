@@ -35,6 +35,9 @@ dependencies = [
 package-dir = {"" = "src"}
 include-package-data = true
 
+[tool.setuptools.package-data]
+experiments = ["robocasa_benchmark/*.json"]
+
 [tool.setuptools.dynamic]
 version = {attr = "experiments._version.__version__"}
 
