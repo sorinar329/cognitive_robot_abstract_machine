@@ -127,7 +127,7 @@ items:
   recommended_model: sonnet
   kind: feature
   notes: experiments/hsr_robocasa/robocasa_task.py. Loads the task, lowers floor-standing fixtures
-    to 75 % (the 50 % kitchen is set aside), stands the HSR facing the counter, and judges a run
+    (to 90 % from PR 51 on; the 50 % kitchen is set aside), stands the HSR facing the counter, and judges a run
     with RoboCasa's own _check_success through RoboCasaSuccessCondition. Merged into the integration
     branch.
 
@@ -143,7 +143,7 @@ items:
   notes: 'experiments/robocasa_benchmark. All 365 tasks with required capabilities, judged by
     logic and physical limits, not simulation. HSRRoboCasaRobot: no upper cabinets, 285 of 365
     performable. task_attempts.json holds status, note and code_reviewed_by_human per robot and
-    task (uncommitted on the branch at 2026-12-10, awaiting the user''s OK to commit).'
+    task (committed 2b99dd9ff6, in the integration branch).'
 
 - id: open-drawer
   title: HSR OpenDrawer
@@ -157,7 +157,7 @@ items:
   recommended_model: opus
   kind: feature
   notes: Own branch from hsr-robocasa-integration, draft PR into it. coraplex's opening action
-    on the drawer RoboCasa picks, 75 % kitchen, judged by RoboCasaSuccessCondition. Set the
+    on the drawer RoboCasa picks, 90 % kitchen (at 75 % RoboCasa finds no top drawer), judged by RoboCasaSuccessCondition. Set the
     task's status in task_attempts.json. First drawer task, so it decides the standing pose
     in front of a drawer and the handle grasp.
 
@@ -182,7 +182,7 @@ items:
   kind: feature
   notes: RoboCasa's wall cabinets hang at about 1.39 m, above the HSR's reach (about 1.34 m),
     so the catalogue marks every cabinet task not performable for the HSR. Decided 2026-12-08
-    to keep the real HSR and the 75 % kitchen; lowering the wall cabinets with the counters
+    to keep the real HSR and the lowered kitchen; lowering the wall cabinets with the counters
     is to be tried later.
 
 - id: task-registry-and-run-records

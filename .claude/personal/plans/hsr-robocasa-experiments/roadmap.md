@@ -6,6 +6,6 @@
 - Keep hsr-robocasa-integration current by merging, never by rewriting history, and update the overview doc on every merge.
 - Never open a pull request on cram2: the user opens the cram2 pull requests themselves.
 - Every run is judged by RoboCasa's own success check, and every task's status per robot is kept in task_attempts.json.
-- The HSR works in the kitchen with floor-standing fixtures lowered to 75 %; upper-cabinet tasks are out of its reach for now.
+- The HSR works in the kitchen with floor-standing fixtures lowered to 90 %, the lowest height at which RoboCasa still finds a top drawer (0.7-0.9 m); upper-cabinet tasks are out of its reach for now.
 - Nothing is committed or pushed without the user's permission; changes wait uncommitted for review in PyCharm.
 - Every pull request follows AGENTS.md and carries its own tests.
