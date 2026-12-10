@@ -38,6 +38,12 @@ class CatalogueFile(PathEnumeration):
     object from its name to the values of :class:`Capability` members.
     """
 
+    TASK_ATTEMPTS = Path(__file__).parent / "task_attempts.json"
+    """
+    Where each robot stands with each task, kept by hand: a JSON object from the name
+    of a robot's class to an object from each task's name to its status and a note.
+    """
+
 
 # %% kitchen tasks
 
