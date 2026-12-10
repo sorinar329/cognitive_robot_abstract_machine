@@ -1,0 +1,1465 @@
+{
+ "HSRRoboCasaRobot": {
+  "AddIceCubes": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "AddLemonToFish": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "AddMarshmallow": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "AddSugarCubes": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "AddSweetener": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "AddToSoupPot": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "AdjustHeat": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "AdjustToasterOvenTemperature": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "AdjustWaterTemperature": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "AfterwashSorting": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "AirDryFruit": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "AlcoholServingPrep": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "AlignSilverware": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ArrangeBreadBasket": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "ArrangeBreadBowl": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ArrangeBuffetDessert": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ArrangeCuttingFruits": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ArrangeDrinkware": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ArrangeSinkSanitization": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "ArrangeTea": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "ArrangeTeaAccompaniments": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ArrangeUtensilsByType": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "ArrangeVegetables": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "AssembleCookingArray": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "BalancedMealPrep": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "BeginSlowCooking": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "BeverageOrganization": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "BeverageSorting": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "BlendIngredients": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "BlendMarinade": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "BlendSalsaMix": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "BlendVegetableSauce": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "BoilCorn": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "BoilEggs": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "BoilPot": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "BowlAndCup": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "BreadAndCheese": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "BreadSelection": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "BreadSetupSlicing": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "BuildAppetizerPlate": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ButterOnPan": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CandleCleanup": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "CategorizeCondiments": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "CerealAndBowl": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "CheeseMixing": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CheesyBread": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ChooseMeasuringCup": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ChooseRipeFruit": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CleanBlenderJug": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CleanBoard": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "CleanMicrowave": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ClearClutter": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ClearCuttingBoard": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ClearFoodWaste": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ClearFreezer": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ClearReceptaclesForCleaning": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ClearSink": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ClearSinkArea": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ClearSinkSpace": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CloseBlenderLid": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CloseCabinet": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "CloseDishwasher": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CloseDrawer": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CloseElectricKettleLid": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CloseFridge": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CloseFridgeDrawer": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CloseMicrowave": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CloseOven": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CloseStandMixerHead": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CloseToasterOvenDoor": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ClusterItemsForClearing": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ClusterUtensilsInDrawer": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CoffeeServeMug": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CoffeeSetupMug": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CollectWashingSupplies": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "ColorfulSalsa": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CondimentCollection": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "CookieDoughPrep": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CoolBakedCake": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CoolBakedCookies": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CoolKettle": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CountertopCleanup": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "CreateChildFriendlyFridge": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CupcakeCleanup": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CutBuffetPizza": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "CuttingToolSelection": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "DateNight": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "DefrostByCategory": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "DeliverBrewedCoffee": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "DeliverStraw": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "DessertAssembly": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "DessertUpgrade": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "DisplayMeatVariety": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "DistributeChicken": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "DistributeSteakOnPans": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "DivideBasins": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "DivideBuffetTrays": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "DrainVeggies": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "DrawerUtensilSort": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "DrinkwareConsolidation": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "DryDishes": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "DryDrinkware": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "DumpLeftovers": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "EmptyDishRack": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "FillBlenderJug": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "FillKettle": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "FilterMicrowavableItem": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "FoodCleanup": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "FreezeBottledWaters": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "FreezeCookedFood": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "FreezeIceTray": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "FreshProduceOrganization": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "FryingPanAdjustment": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "GarnishCake": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "GarnishCupcake": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "GarnishPancake": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "GatherCuttingTools": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "GatherMarinadeIngredients": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "GatherProduceWashing": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "GatherTableware": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "GatherVegetables": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "GetToastedBread": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "HeatKebabSandwich": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "HeatMug": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "HeatMultipleWater": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "HotDogSetup": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "JuiceFruitReamer": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "KettleBoiling": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "LemonSeasoningFish": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "LineUpCondiments": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "LoadCondimentsInFridge": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "LoadDishwasher": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "LoadFridgeByType": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "LoadFridgeFifo": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "LoadPreparedFood": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "LowerHeat": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MakeBananaMilkshake": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "MakeCheesecakeFilling": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MakeChocolateMilk": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MakeFruitBowl": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "MakeIceLemonade": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MakeIcedCoffee": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MakeLoadedPotato": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MatchCupAndDrink": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MaximizeFreezerSpace": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MealPrepStaging": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MeatSkewerAssembly": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MeatTransfer": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "MicrowaveCorrectMeal": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MicrowaveDefrostMeat": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MicrowaveThawing": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MicrowaveThawingFridge": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MixCakeFrosting": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MixedFruitPlatter": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MoveFreezerToFridge": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MoveFridgeToFreezer": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MoveToCounter": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MoveToFreezerDrawer": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "MultistepSteaming": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "NavigateKitchen": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "OpenBlenderLid": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "OpenCabinet": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "OpenDishwasher": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "OpenDrawer": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "OpenElectricKettleLid": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "OpenFridge": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "OpenFridgeDrawer": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "OpenMicrowave": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "OpenOven": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "OpenStandMixerHead": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "OpenToasterOvenDoor": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "OrganizeBakingIngredients": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "OrganizeCleaningSupplies": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "OrganizeCoffeeCondiments": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "OrganizeCondiments": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "OrganizeMeasuringCups": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "OrganizeMetallicUtensils": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "OrganizeMugsByHandle": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "OrganizeVegetables": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "OvenBroilFish": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PJSandwichPrep": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PackDessert": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PackFoodByTemp": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PackFruitContainer": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PackIdenticalLunches": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PackSnack": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PanTransfer": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PastryDisplay": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceCabinetToCounter": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceCounterToBlender": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceCounterToCabinet": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceCounterToDrawer": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceCounterToMicrowave": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceCounterToOven": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceCounterToSink": {
+   "status": "human_accepted",
+   "note": "Seeds 1 and 2 pass RoboCasa's success check in the 75 % kitchen (2026-12-09). Watched and accepted on 2026-12-09; the released object seemed to fall in slow motion. Seed 2 has also stopped before moving, when RoboCasa chose an object wider across the planned grasp than the gripper opens.",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceCounterToStandMixer": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceCounterToStove": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceCounterToToasterOven": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceDrawerToCounter": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceFridgeDrawerToShelf": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceFridgeShelfToDrawer": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceMicrowaveToCounter": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceSinkToCounter": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceStoveToCounter": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceToasterOvenToCounter": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PickPlaceToasterToCounter": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PlaceBeveragesTogether": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PlaceBreakfastItemsAway": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PlaceDishesBySink": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PlaceEqualIceCubes": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PlaceFoodInBowls": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PlaceIceInCup": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PlaceLidToBoil": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PlaceMeatInMarinade": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PlaceMicrowaveSafeItem": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PlaceOnDishRack": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PlaceStraw": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PlaceVegetablesEvenly": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PlaceVeggiesInDrawer": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PlateSteakMeal": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PlateStoreDinner": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PortionFruitBowl": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PortionHotDogs": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PortionInTupperware": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PortionOnSize": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PortionYogurt": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PreRinseStation": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PreSoakPan": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PreheatOven": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PreheatPot": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PrepForSanitizing": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PrepForTenderizing": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PrepFridgeForCleaning": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PrepMarinatingMeat": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PrepSinkForCleaning": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PrepareBroilingStation": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PrepareCheeseStation": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PrepareCocktailStation": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PrepareCoffee": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PrepareDishwasher": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PrepareDrinkStation": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PrepareSandwichStation": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PrepareSausageCheese": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PrepareSmoothie": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PrepareSoupServing": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PrepareStoringLeftovers": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PrepareToast": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PrepareVegetableRoasting": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PrepareVeggieDip": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PrepareVeggiesForSteaming": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PressChicken": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "PrewashFoodAssembly": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "PrewashFoodSorting": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "QuickThaw": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "RearrangeFridgeItems": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "RecycleBottlesBySize": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "RecycleBottlesByType": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "RecycleSodaCans": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "RecycleStackedYogurt": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "RefillCondimentStation": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "ReheatMeal": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ReheatMeatOnStove": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "RemoveBroiledFish": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "RemoveCuttingBoardItems": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "RemoveSteamedVegetables": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ReorganizeFrozenVegetables": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ResetCabinetDoors": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "RestockBowls": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "RestockCannedFood": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "RestockPantry": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "RestockSinkSupplies": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "RetrieveIceTray": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "RetrieveMeat": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ReturnHeatedFood": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ReturnWashingSupplies": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "RinseBowls": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "RinseCuttingBoard": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "RinseFragileItem": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "RinseSinkBasin": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "RotatePan": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SanitizePrepCuttingBoard": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "SanitizeSink": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ScalePortioning": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ScrubBowl": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ScrubCuttingBoard": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SearingMeat": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "SeasoningSpiceSetup": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "SeasoningSteak": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "SeparateFreezerRack": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SeparateRawIngredients": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ServeMealJuice": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ServeSteak": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ServeTea": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ServeWarmCroissant": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SetBowlsForSoup": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "SetUpCuttingStation": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SetUpSpiceStation": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "SetupBowls": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "SetupButterPlate": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SetupFruitBowl": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SetupFrying": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "SetupSodaBowl": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SetupWineGlasses": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ShakePan": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SimmeringSauce": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SizeSorting": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SlideDishwasherRack": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SlideOvenRack": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SlideToasterOvenRack": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SnackSorting": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SoakSponge": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SortBreakfastIngredients": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SortingCleanup": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "SpicyMarinade": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "StackBowlsCabinet": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "StackBowlsInSink": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "StackCans": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "StartCoffeeMachine": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "StartElectricKettle": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SteamFish": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SteamInMicrowave": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SteamVeggiesWithWater": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "StirVegetables": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "StockingBreakfastFoods": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "StopSlowCooking": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "StoreDumplings": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "StoreLeftoversByType": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "StoreLeftoversInBowl": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "StrainerSetup": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "SweetSavoryToastSetup": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "SweetenCoffee": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "SweetenHotChocolate": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ThawInSink": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "TiltPan": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ToastBagel": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ToastBaguette": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ToastHeatableIngredients": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ToastOnCorrectRack": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ToastOneSlotPair": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "ToasterOvenBroilFish": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "TongBuffetSetup": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "TransportCookware": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "TurnOffMicrowave": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "TurnOffSimmeredSauceHeat": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "TurnOffSinkFaucet": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "TurnOffStove": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "TurnOnBlender": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "TurnOnElectricKettle": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "TurnOnMicrowave": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "TurnOnSinkFaucet": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "TurnOnStove": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "TurnOnToaster": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "TurnOnToasterOven": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "TurnSinkSpout": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "UtensilShuffle": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "VeggieDipPrep": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "WaffleReheat": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "WarmCroissant": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "WashFish": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "WashFruitColander": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "WashInSaucepan": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "WashLettuce": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "WeighIngredients": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  },
+  "WipeTable": {
+   "status": "not_tried_yet",
+   "code_reviewed_by_human": false
+  },
+  "YogurtDelightPrep": {
+   "status": "not_performable",
+   "code_reviewed_by_human": false
+  }
+ }
+}
