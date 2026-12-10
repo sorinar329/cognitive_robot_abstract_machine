@@ -4884,13 +4884,26 @@ class MujocoSynchronizer(MultiSimSynchronizer):
 
     def _sim_to_world(self) -> None:
         """
-        Copy ``_mj_data.qpos`` back into ``world.state``.
+        Copy ``_mj_data.qpos`` back into ``world.state`` with
+        :meth:`copy_simulation_state_to_world`, at most ``sync_rate_hz`` times per
+        wall-clock second.
 
         Called by :meth:`physics_simulators.base_simulator.BaseSimulator.step`
-        on the physics thread after every ``mj_step``. Throttled to
-        ``sync_rate_hz`` wall-clock Hz. The sibling state-change callback is
-        paused across the write so our own ``notify_state_change`` does not
-        echo back into :meth:`_on_state_change`.
+        on the physics thread after every ``mj_step``.
+        """
+        if self.sync_rate_hz <= 0:
+            return
+        now = time.time()
+        if now - self._last_sync_time < 1.0 / self.sync_rate_hz:
+            return
+        self._last_sync_time = now
+        self.copy_simulation_state_to_world()
+
+    def copy_simulation_state_to_world(self) -> None:
+        """
+        Copy ``_mj_data.qpos`` into ``world.state`` and notify the world of the change.
+        The sibling state-change callback is paused across the write so our own
+        ``notify_state_change`` does not echo back into :meth:`_on_state_change`.
 
         The whole pull runs under ``World._world_lock``. ``WorldState`` takes
         that lock per accessor, so holding it only for the individual writes
@@ -4904,13 +4917,6 @@ class MujocoSynchronizer(MultiSimSynchronizer):
         simulator's ``_model_lock`` -- so acquiring it here preserves that
         order.
         """
-        if self.sync_rate_hz <= 0:
-            return
-        now = time.time()
-        if now - self._last_sync_time < 1.0 / self.sync_rate_hz:
-            return
-        self._last_sync_time = now
-
         with self._world._world_lock:
             self._state_callback.pause()
             try:
@@ -5213,8 +5219,8 @@ class MujocoSim(MultiSim):
         """
         Start the simulation without a physics thread: the physics advances only in
         :meth:`step_simulation`, so a controller can drive the world between steps, in
-        lockstep with the physics, and reads the world back after every step rather
-        than at the synchronizer's throttled rate.
+        lockstep with the physics. The world holds the simulation's state after every
+        call of :meth:`step_simulation`, not between the physics steps it makes.
 
         Every servo is handed the position its joint currently holds in the world, so
         nothing rushes towards zero the moment the physics starts.
@@ -5223,14 +5229,15 @@ class MujocoSim(MultiSim):
         """
         if self.simulator.state == SimulatorState.RUNNING:
             raise SimulationAlreadyRunningError(world_name=self.world.root.name.name)
-        self.synchronizer.sync_rate_hz = MujocoSynchronizer.UNTHROTTLED_SYNC_RATE_HZ
+        self.synchronizer.sync_rate_hz = 0.0
         self.simulator.start(simulate_in_thread=False, render_in_thread=False)
         self.synchronizer.command_actuators_from_world_state()
 
     def step_simulation(self, *, duration: timedelta) -> None:
         """
         Advance the physics of a simulation started with
-        :meth:`start_stepped_simulation` and refresh the viewer.
+        :meth:`start_stepped_simulation`, copy its state into the world and refresh the
+        viewer.
 
         :param duration: How much simulated time to advance.
         :raises SimulationNotStartedError: If the simulation is not running.
@@ -5239,6 +5246,7 @@ class MujocoSim(MultiSim):
             raise SimulationNotStartedError(world_name=self.world.root.name.name)
         for _ in range(round(duration.total_seconds() / self.simulator.step_size)):
             self.simulator.step()
+        self.synchronizer.copy_simulation_state_to_world()
         self.simulator.render()
 
     def take_snapshot(self) -> MujocoSimulationSnapshot:
