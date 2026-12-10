@@ -149,9 +149,11 @@ items:
   title: HSR OpenDrawer
   branch: open-drawer
   track: experiments
+  pull_request_number: 51
+  session: https://claude.ai/code/session_01Meb8t5LV9SSd9d2RbnNpFx
   depends_on:
   - hsr-robocasa-task-runner
-  status: not started
+  status: in progress
   recommended_model: opus
   kind: feature
   notes: Own branch from hsr-robocasa-integration, draft PR into it. coraplex's opening action
