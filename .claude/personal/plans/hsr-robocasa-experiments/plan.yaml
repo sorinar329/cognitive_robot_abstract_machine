@@ -1,113 +1,226 @@
 schema_version: 1
 id: hsr-robocasa-experiments
 title: HSR RoboCasa experiments, one task at a time
-description: Rebuilds the HSR RoboCasa experiments from a clean main, one task after another,
-  all committed on the one fork branch hsr-robocasa-integration, with no pull request per
-  task. Changes to core code (krrood, semantic_digital_twin, coraplex, giskardpy) are never
-  committed there directly; each is its own branch and its own draft pull request into the
-  fork's main, added to this plan when a task first needs it. The user opens the pull requests
-  to cram2.
+description: HSR RoboCasa365 experiments on the fork branch hsr-robocasa-integration (fork main
+  plus the draft pull requests they need; PR 39, never upstream). Each task has its own branch
+  from it and a draft pull request into it, merged once it works. Core changes are their own
+  draft pull requests into the fork's main, merged into the integration branch meanwhile. A
+  local FastAPI dashboard shows every task per robot, runs any implemented task on demand,
+  streams the simulation live and shows RoboCasa's own verdict.
 default_repository: sorinar329/cognitive_robot_abstract_machine
 tracking_issue: 38
 waves:
 - id: first-task
   name: 'Wave 1: First task'
-  description: The integration branch and the first HSR RoboCasa task, with the core changes
-    it needs.
+  description: The integration branch, the runner, the catalogue and the first HSR RoboCasa
+    task, with the core changes they need.
 - id: more-tasks
   name: 'Wave 2: More tasks'
-  description: The remaining tasks, chained by difficulty.
+  description: The next skills, and the dashboard that runs them.
 tracks:
 - id: integration
   name: Integration branch
   wave: first-task
-  description: The one fork branch the experiments are committed on.
+  description: The one fork branch the experiments land on.
 - id: core
   name: Core changes
   wave: first-task
-  description: Draft pull requests into the fork's main that the first experiment needs; each
-    rebuilt from main, with the old branch hsr-robocasa-tasks as reference. The user opens
+  description: Draft pull requests into the fork's main the experiments need. The user opens
     the cram2 pull requests.
 - id: first-experiment
   name: First experiment
   wave: first-task
-  description: The first HSR RoboCasa task, which builds the runner the others reuse.
+  description: The first HSR RoboCasa task.
 - id: experiments
   name: Experiments
   wave: more-tasks
-  description: The remaining HSR RoboCasa tasks, each committed on hsr-robocasa-integration.
+  description: The further HSR RoboCasa tasks, each its own branch and draft pull request into
+    hsr-robocasa-integration.
+- id: dashboard
+  name: Dashboard
+  wave: more-tasks
+  description: Run any implemented task on demand from a local web page, watch it live, see
+    RoboCasa's verdict.
 items:
 - id: integration-branch
-  title: hsr-robocasa-integration, the one fork branch the experiments are committed on
+  title: hsr-robocasa-integration, the one fork branch the experiments land on
   branch: hsr-robocasa-integration
   track: integration
   pull_request_number: 39
   session: https://claude.ai/code/session_01Meb8t8PxqSfNswMKesfkJp
   depends_on: []
   status: in progress
-  notes: 'Fork-only; it never goes upstream, and PR #39 stays a permanent draft. Every task
-    is committed straight onto it. Keep it merged with main. Core branches not yet in main
-    are merged into it so the experiments can run, and dropped once main has them. Refreshed
-    from main on 2026-11-17 (b1e5a57d2a).'
-- id: pick-place-counter-to-cabinet
-  title: HSR PickPlaceCounterToCabinet and the RoboCasa task runner
-  track: first-experiment
-  depends_on:
-  - integration-branch
-  - hsr-arm-reach
-  - pick-up-lift
-  status: not started
-  notes: First task; builds the runner the later tasks reuse. Committed on hsr-robocasa-integration,
-    with no pull request of its own. The old branch hsr-robocasa-tasks is a read-only reference
-    for when something goes wrong. Each further core change the task needs becomes its own
-    plan item and draft pull request into the fork's main via /add-plan-item, and this item
-    depends on it.
-- id: pick-place-cabinet-to-counter
-  title: HSR PickPlaceCabinetToCounter
-  track: experiments
-  depends_on:
-  - pick-place-counter-to-cabinet
-  status: not started
-  notes: Committed on hsr-robocasa-integration, with no pull request of its own.
+  notes: 'Fork-only; it never goes upstream, and PR PR 39 stays a permanent draft. It is the fork''s
+    main plus the draft PRs PR 46, PR 47, PR 48 and PR 50 (1717e25fe6 on 2026-12-10). Kept current by
+    merging main and the PRs again, never by rewriting. A PR leaves it once main has it. The
+    overview doc https://claude.ai/artifact/E5ZM5QFFGA8QmQSr4wXDJV lists every PR in it with
+    2-3 lines each and is updated on every merge.'
 - id: pick-place-counter-to-sink
   title: HSR PickPlaceCounterToSink
-  track: experiments
+  branch: pick-place-counter-to-sink
+  track: first-experiment
+  pull_request_number: 49
   depends_on:
-  - pick-place-cabinet-to-counter
-  status: not started
-  notes: Committed on hsr-robocasa-integration, with no pull request of its own.
+  - hsr-robocasa-task-runner
+  status: in progress
+  recommended_model: sonnet
+  kind: feature
+  notes: 'Draft PR into hsr-robocasa-integration. Human-accepted by watching on 2026-12-09;
+    code not yet reviewed by the user. Merge into the integration branch once reviewed, and
+    set code_reviewed_by_human. Known failures: seed 0 crashes in RViz on an unevenly scaled
+    mesh; some scenes pick an object wider than the gripper opens.'
 - id: pick-place-sink-to-counter
-  title: HSR PickPlaceSinkToCounter, with RoboCasa's verdict on every run
+  title: HSR PickPlaceSinkToCounter
   track: experiments
   depends_on:
   - pick-place-counter-to-sink
   status: not started
-  notes: Committed on hsr-robocasa-integration, with no pull request of its own.
-- id: pick-place-counter-to-microwave
-  title: HSR PickPlaceCounterToMicrowave
-  track: experiments
-  depends_on:
-  - pick-place-sink-to-counter
-  status: not started
-  notes: Committed on hsr-robocasa-integration, with no pull request of its own.
+  notes: Own branch from hsr-robocasa-integration, draft PR into it.
 - id: hsr-arm-reach
   title: Tell how far ahead the HSR's arm reaches a pose, and with which joints
   branch: hsr-arm-reach
+  repository: cram2/cognitive_robot_abstract_machine
+  pull_request_number: 1155
   track: core
-  pull_request_number: 45
   session: https://claude.ai/code/session_01Meb8t8hZk8xAB2ZF2VEBU9
   depends_on: []
-  status: in progress
-  notes: semantic_digital_twin robots. Old commit 38afab6b. Draft PR into the fork's main,
-    built clean from main with its own tests; the user opens the cram2 PR.
-- id: pick-up-lift
-  title: Lift a picked-up object straight up from where the hand closed; stop within a tolerance
-    of the goals
-  branch: pick-up-lifts-straight-up
+  status: blocked
+  blockers:
+  - 'The user decides: rewrite the sampled reach analytically (the reviewer''s request; a 2-link
+    planar chain in the arm''s plane) or drop it. Nothing on the integration branch calls it.'
+  notes: semantic_digital_twin robots. The fork PR PR 45 is closed; the cram2 PR is open.
+
+- id: mujoco-fixtures-skip-contacts-with-each-other
+  title: Keep fixtures from colliding with each other in MuJoCo
+  branch: mujoco-fixtures-skip-contacts-with-each-other
   track: core
-  pull_request_number: 44
-  session: https://claude.ai/code/session_01Meb8t8hZk8xAB2ZF2VEBU9
+  pull_request_number: 46
   depends_on: []
   status: in progress
-  notes: coraplex pick-up and placing. Old commits 4ea65b3b, 298edfed. Draft PR into the fork's
-    main, built clean from main with its own tests; the user opens the cram2 PR.
+  recommended_model: sonnet
+  kind: feature
+  notes: semantic_digital_twin multi_sim. Fixture geoms take ContactCategories.FIXTURE; a RoboCasa
+    physics step drops from 2.1 ms to 1.06 ms. Merged into the integration branch. Suggested
+    labels new-feature, api-break.
+
+- id: mujoco-stepped-simulation-reads-back-once
+  title: Copy a stepped simulation's state into the world once per step
+  branch: mujoco-stepped-simulation-reads-back-once
+  track: core
+  pull_request_number: 50
+  depends_on: []
+  status: in progress
+  recommended_model: sonnet
+  kind: feature
+  notes: semantic_digital_twin multi_sim. step_simulation copies the state once at its end
+    instead of after every physics step; with PR 46 an HSR run drops from about 67 s to 38 s.
+    Merged into the integration branch. Suggested label api-break (one world notification per
+    step).
+
+- id: hsr-robocasa-task-runner
+  title: Runner for RoboCasa kitchen tasks performed by the HSR
+  branch: hsr-robocasa-task-runner
+  track: first-experiment
+  pull_request_number: 47
+  depends_on: []
+  status: in progress
+  recommended_model: sonnet
+  kind: feature
+  notes: experiments/hsr_robocasa/robocasa_task.py. Loads the task, lowers floor-standing fixtures
+    to 75 % (the 50 % kitchen is set aside), stands the HSR facing the counter, and judges a run
+    with RoboCasa's own _check_success through RoboCasaSuccessCondition. Merged into the integration
+    branch.
+
+- id: robocasa-task-catalogue
+  title: Catalogue of RoboCasa365's tasks, robot capabilities and attempt statuses
+  branch: robocasa-task-catalogue
+  track: first-experiment
+  pull_request_number: 48
+  depends_on: []
+  status: in progress
+  recommended_model: sonnet
+  kind: feature
+  notes: 'experiments/robocasa_benchmark. All 365 tasks with required capabilities, judged by
+    logic and physical limits, not simulation. HSRRoboCasaRobot: no upper cabinets, 285 of 365
+    performable. task_attempts.json holds status, note and code_reviewed_by_human per robot and
+    task (uncommitted on the branch at 2026-12-10, awaiting the user''s OK to commit).'
+
+- id: open-drawer
+  title: HSR OpenDrawer
+  branch: open-drawer
+  track: experiments
+  depends_on:
+  - hsr-robocasa-task-runner
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: Own branch from hsr-robocasa-integration, draft PR into it. coraplex's opening action
+    on the drawer RoboCasa picks, 75 % kitchen, judged by RoboCasaSuccessCondition. Set the
+    task's status in task_attempts.json. First drawer task, so it decides the standing pose
+    in front of a drawer and the handle grasp.
+
+- id: close-drawer
+  title: HSR CloseDrawer
+  branch: close-drawer
+  track: experiments
+  depends_on:
+  - open-drawer
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: Same pattern as open-drawer. What both need (standing in front of a drawer, the handle
+    grasp) moves into the runner rather than being duplicated.
+
+- id: upper-cabinet-pick-place
+  title: HSR PickPlaceCounterToCabinet and PickPlaceCabinetToCounter
+  track: experiments
+  depends_on: []
+  status: deferred
+  recommended_model: opus
+  kind: feature
+  notes: RoboCasa's wall cabinets hang at about 1.39 m, above the HSR's reach (about 1.34 m),
+    so the catalogue marks every cabinet task not performable for the HSR. Decided 2026-12-08
+    to keep the real HSR and the 75 % kitchen; lowering the wall cabinets with the counters
+    is to be tried later.
+
+- id: task-registry-and-run-records
+  title: Registry of runnable tasks and a record of every run
+  track: dashboard
+  depends_on:
+  - hsr-robocasa-task-runner
+  - robocasa-task-catalogue
+  status: not started
+  recommended_model: sonnet
+  kind: feature
+  notes: In the runner (#47). A registry from RoboCasa task names to our task classes per robot;
+    a headless run entry point taking task, seed and kitchen height; one record per run (task,
+    robot, seed, verdict, duration, commit, video path) written to a results folder outside
+    the repo.
+
+- id: live-simulation-stream
+  title: Stream the running simulation and save it as the run's video
+  track: dashboard
+  depends_on:
+  - task-registry-and-run-records
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: Render the stepped MuJoCo simulation off-screen (mujoco.Renderer via GLFW, about 3
+    ms per 640x480 frame measured) at about 30 frames per simulated second, publish the frames
+    for streaming and save them as the run's video; camera orbit and zoom set from outside.
+    A core part goes to semantic_digital_twin as its own PR into the fork's main.
+
+- id: robocasa-dashboard
+  title: Local dashboard that runs RoboCasa tasks on demand
+  track: dashboard
+  depends_on:
+  - live-simulation-stream
+  - task-registry-and-run-records
+  status: not started
+  recommended_model: opus
+  kind: feature
+  notes: experiments, FastAPI plus a plain HTML page (the user's choice; new dependency approved).
+    Robots x tasks table from the catalogue with status, note, code review and filters; a Run
+    button per implemented task (seed, kitchen height) starting one headless run at a time
+    with live log and live view with mouse camera control; per run RoboCasa's verdict, duration
+    and video; a status set from a run writes task_attempts.json.
