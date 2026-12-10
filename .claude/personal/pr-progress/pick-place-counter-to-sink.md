@@ -5,8 +5,8 @@ Plan
 
 Done
 - Fork main synced to cram2 main 7210140f7b; integration abd889b0d7; #49 head e664dcb635 (diff = task file only).
-- Core branch mujoco-stepped-simulation-reads-back-once (worktree, uncommitted): read back once per step_simulation; 2 tests; MuJoCo/coraplex tests pass; seed 1 67 s -> 38 s.
+- Read-back change is draft PR #50 into fork main (56f4f3c468): copy state into world once per step_simulation; seed 1 67 s -> 38 s with #46.
 
 Next
-- On approval: commit + push the read-back core branch, draft PR into fork main, merge into integration.
+- On approval: merge #50 into hsr-robocasa-integration and push.
 - Seed 2 (and seed 2 at 50%): object wider than HSR gripper opening across the planned grasp.
