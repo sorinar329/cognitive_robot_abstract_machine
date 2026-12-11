@@ -163,10 +163,13 @@ items:
 - id: task-registry-and-run-records
   title: Registry of runnable tasks and a record of every run
   track: dashboard
+  branch: task-registry-and-run-records
+  pull_request_number: 53
+  session: https://claude.ai/code/session_01Meb8t5LV9SSd9d2RbnNpFx
   depends_on:
   - hsr-robocasa-task-runner
   - robocasa-task-catalogue
-  status: not started
+  status: in progress
   recommended_model: sonnet
   kind: feature
   notes: In the runner (#47). A registry from RoboCasa task names to our task classes per
