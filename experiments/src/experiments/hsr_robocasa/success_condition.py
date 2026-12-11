@@ -11,8 +11,10 @@ import mujoco
 import numpy as np
 from typing_extensions import Any
 
+from semantic_digital_twin.adapters.robocasa_dataset.joint_positions import (
+    RoboCasaJointPositions,
+)
 from semantic_digital_twin.world import World
-from semantic_digital_twin.world_description.connections import ActiveConnection1DOF
 from semantic_digital_twin.world_description.world_entity import (
     KinematicStructureEntity,
 )
@@ -43,26 +45,13 @@ class RoboCasaSuccessCondition:
             gripper, such as keeping clear of a placed object, measure from.
         :return: Whether RoboCasa counts the task as done in the state of ``world``.
         """
-        self.copy_joint_positions(world=world)
+        RoboCasaJointPositions(environment=self.environment).copy_to_environment(
+            world=world
+        )
         self.copy_object_poses(world=world)
         self.move_hand_to(position=hand.global_pose.to_np()[:3, 3])
         self.environment.sim.forward()
         return bool(self.environment._check_success())
-
-    def copy_joint_positions(self, *, world: World) -> None:
-        """
-        Set every joint of the environment that ``world`` also has, such as a door's
-        hinge, to the position ``world`` holds it at.
-        """
-        model, data = self.environment.sim.model, self.environment.sim.data
-        joint_ids = {model.joint_id2name(joint): joint for joint in range(model.njnt)}
-        for connection in world.connections:
-            if not isinstance(connection, ActiveConnection1DOF):
-                continue
-            joint = joint_ids.get(connection.name.name)
-            if joint is None:
-                continue
-            data.qpos[model.jnt_qposadr[joint]] = connection.position
 
     def copy_object_poses(self, *, world: World) -> None:
         """

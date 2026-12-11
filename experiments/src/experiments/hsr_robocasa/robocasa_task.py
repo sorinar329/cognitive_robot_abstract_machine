@@ -1,6 +1,6 @@
 """
 What the HSR's RoboCasa tasks share: the kitchen RoboCasa composes for a task, the HSR
-standing at its counter, and the task performed in MuJoCo.
+standing at the fixture it works at, and the task performed in MuJoCo.
 """
 
 from __future__ import annotations
@@ -64,6 +64,11 @@ class FixtureReference(StrEnum):
     The sink the object is set down in or taken from.
     """
 
+    DRAWER = "drawer"
+    """
+    The drawer the task opens, closes, or takes an object from or puts one in.
+    """
+
 
 class TaskObject(StrEnum):
     """
@@ -100,8 +105,8 @@ class ExtentAlongHeading:
 @dataclass(kw_only=True)
 class HSRRoboCasaTask(RobotDemonstration, ABC):
     """
-    One of RoboCasa's kitchen tasks, performed by the HSR in MuJoCo, facing the counter
-    the way RoboCasa faces its own robot. Each task is a subclass named after the
+    One of RoboCasa's kitchen tasks, performed by the HSR in MuJoCo, facing the fixture
+    it works at the way RoboCasa faces its own robot. Each task is a subclass named after the
     RoboCasa task it performs.
     """
 
@@ -126,15 +131,15 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
     The seed RoboCasa samples the task's objects and their places with.
     """
 
-    floor_standing_height_factor: float = 0.75
+    floor_standing_height_factor: float = 0.9
     """
     What the heights of every fixture standing on the floor are multiplied by, counters
     included, to fit the kitchen to the HSR. Fixtures hanging on a wall keep their height.
     """
 
-    counter_clearance: float = 0.05
+    base_clearance: float = 0.05
     """
-    How far, in metres, the HSR's base stays from the front of the counter it works at.
+    How far, in metres, the HSR's base stays from the front of :attr:`faced_fixture`.
     """
 
     friction_cone: mujoco.mjtCone = mujoco.mjtCone.mjCONE_ELLIPTIC
@@ -222,23 +227,17 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
 
     def build_simulated_world(self) -> World:
         """
-        As :meth:`RobotDemonstration.build_simulated_world`, with the HSR at the counter
-        where RoboCasa starts its own robot, and its arm parked.
+        As :meth:`RobotDemonstration.build_simulated_world`, with the HSR at its
+        :meth:`starting_pose` and its arm parked.
         """
         world = super().build_simulated_world()
         robot = self.robot_in(world=world)
-        start = self.task.robot_base_pose.to_np()
-        standing_pose = self.standing_pose_facing(
-            point=Point3Dimensional(
-                x=start[0, 3], y=start[1, 3], z=start[2, 3], reference_frame=world.root
-            ),
-            world=world,
-        )
+        starting_pose = self.starting_pose(world=world)
         robot.root.parent_connection.origin = (
             HomogeneousTransformationMatrix3Dimensional.from_xyz_rpy(
-                x=standing_pose.position.x,
-                y=standing_pose.position.y,
-                yaw=standing_pose.yaw,
+                x=starting_pose.position.x,
+                y=starting_pose.position.y,
+                yaw=starting_pose.yaw,
                 reference_frame=world.root,
             )
         )
@@ -247,6 +246,20 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
                 world=world
             )
         return world
+
+    def starting_pose(self, *, world: World) -> Pose2Dimensional:
+        """
+        :param world: The world holding the HSR and the kitchen.
+        :return: Where the HSR starts: :meth:`standing_pose_facing` where RoboCasa
+            starts its own robot.
+        """
+        start = self.task.robot_base_pose.to_np()
+        return self.standing_pose_facing(
+            point=Point3Dimensional(
+                x=start[0, 3], y=start[1, 3], z=start[2, 3], reference_frame=world.root
+            ),
+            world=world,
+        )
 
     def build_context_extensions(self, *, world: World) -> list[ContextExtension]:
         return [RobotAccess(robot=self.robot_in(world=world))]
@@ -287,16 +300,17 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
     @property
     def heading(self) -> float:
         """
-        The direction the HSR faces the counter in, as a yaw in the kitchen's frame:
+        The direction the HSR faces its fixture in, as a yaw in the kitchen's frame:
         the one RoboCasa faces its own robot in.
         """
         start = self.task.robot_base_pose.to_np()
         return float(np.arctan2(start[1, 0], start[0, 0]))
 
     @property
-    def counter(self) -> Body:
+    def faced_fixture(self) -> Body:
         """
-        The counter the HSR works at: the one the task refers to.
+        The fixture the HSR stands in front of while it works: the counter the task
+        refers to.
         """
         return self.task.referenced_fixtures[FixtureReference.COUNTER]
 
@@ -343,14 +357,14 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
         :param point: What the HSR's hand is to reach, in the kitchen's frame.
         :param world: The world holding the HSR and the kitchen.
         :return: Where the HSR stands to reach ``point``: facing along :attr:`heading`,
-            its base :attr:`counter_clearance` before the front of :attr:`counter`, and
+            its base :attr:`base_clearance` before the front of :attr:`faced_fixture`, and
             its arm, not its base, in line with ``point``.
         """
         robot = self.robot_in(world=world)
         facing = self.facing
         left = np.array([-facing[1], facing[0]])
-        counter_front = self.extent_along_heading(
-            body=self.counter, world=world
+        fixture_front = self.extent_along_heading(
+            body=self.faced_fixture, world=world
         ).nearest
         base_box = robot.mobile_base.root.collision.bounding_box_collection_in_frame(
             reference_frame=robot.root
@@ -363,7 +377,7 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
         )
         target = np.array([float(point.x), float(point.y)])
         distance_ahead = float(np.dot(target, facing)) - (
-            counter_front - base_box.max_x - self.counter_clearance
+            fixture_front - base_box.max_x - self.base_clearance
         )
         x, y = target - distance_ahead * facing - arm_offset * left
         return Pose2Dimensional.from_xy_yaw(
