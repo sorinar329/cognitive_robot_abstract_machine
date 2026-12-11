@@ -164,6 +164,11 @@ class RunFile(StrEnum):
     The run's :class:`RunRecord`.
     """
 
+    LOG = "log.txt"
+    """
+    What the run's process printed, kept by whoever started the process.
+    """
+
 
 @dataclass(kw_only=True)
 class RunFolder:

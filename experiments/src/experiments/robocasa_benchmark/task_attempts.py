@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
 
 from typing_extensions import Self
 
@@ -114,6 +115,18 @@ class TaskAttempt:
             code_reviewed_by_human=data[TaskAttemptKey.CODE_REVIEWED_BY_HUMAN],
         )
 
+    def to_json(self) -> dict[str, str | bool]:
+        """
+        :return: The attempt as a task's entry in :attr:`CatalogueFile.TASK_ATTEMPTS`,
+            which leaves out an empty note so the file stays easy to edit by hand.
+        """
+        note = {TaskAttemptKey.NOTE.value: self.note} if self.note else {}
+        return {
+            TaskAttemptKey.STATUS.value: self.status.value,
+            **note,
+            TaskAttemptKey.CODE_REVIEWED_BY_HUMAN.value: self.code_reviewed_by_human,
+        }
+
 
 @dataclass(kw_only=True)
 class TaskAttempts:
@@ -144,11 +157,43 @@ class TaskAttempts:
         )
 
     @classmethod
-    def load(cls) -> Self:
+    def load(cls, *, path: Path = CatalogueFile.TASK_ATTEMPTS) -> Self:
         """
-        :return: The attempts recorded in :attr:`CatalogueFile.TASK_ATTEMPTS`.
+        :param path: The file the attempts are kept in.
+        :return: The attempts recorded there.
         """
-        return cls.from_json(data=json.loads(CatalogueFile.TASK_ATTEMPTS.read_text()))
+        return cls.from_json(data=json.loads(path.read_text()))
+
+    def save(self, *, path: Path = CatalogueFile.TASK_ATTEMPTS) -> None:
+        """
+        Store the attempts in ``path``, replacing what is there.
+
+        :param path: The file the attempts are kept in.
+        """
+        data = {
+            robot_name: {
+                task_name: attempt.to_json() for task_name, attempt in attempts.items()
+            }
+            for robot_name, attempts in self.attempts_by_robot_name.items()
+        }
+        path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
+
+    def record_attempt(
+        self, *, robot_name: str, task_name: str, attempt: TaskAttempt
+    ) -> None:
+        """
+        Make ``attempt`` where the robot stands with the task.
+
+        :param robot_name: The name of the robot's class.
+        :param task_name: The name of the task.
+        :param attempt: Where the robot now stands with it.
+        :raises MissingTaskAttemptError: If nothing is recorded for them yet, as for a
+            task the catalogue does not hold.
+        """
+        attempts = self.attempts_by_robot_name.get(robot_name, {})
+        if task_name not in attempts:
+            raise MissingTaskAttemptError(robot_name=robot_name, task_name=task_name)
+        attempts[task_name] = attempt
 
     def attempt(self, *, robot: RoboCasaRobot, task_name: str) -> TaskAttempt:
         """
