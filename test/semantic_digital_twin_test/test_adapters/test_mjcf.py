@@ -632,3 +632,45 @@ def test_the_simulation_places_a_mesh_where_the_world_does(tmp_path, compiled_be
     assert compiled_mesh_vertex_bounds(builder.spec.compile()) == pytest.approx(
         world_mesh_vertex_bounds(turned_mesh_of(world)), abs=1e-6
     )
+
+
+# %% a body turned by several joints
+
+
+@pytest.fixture
+def two_hinges_on_one_body_path() -> str:
+    """
+    A handle turned by two hinges about different axes through different points.
+    """
+    return os.path.join(MJCF_DIR, "two_hinges_on_one_body.xml")
+
+
+def test_every_joint_of_a_body_becomes_a_connection(
+    two_hinges_on_one_body_path,
+) -> None:
+    world = MJCFParser(file_path=two_hinges_on_one_body_path).create_world()
+
+    connection_names = {connection.name.name for connection in world.connections}
+
+    assert {"temperature", "water"} <= connection_names
+
+
+def test_a_body_turned_by_several_joints_stands_where_mujoco_puts_it(
+    two_hinges_on_one_body_path,
+) -> None:
+    world = MJCFParser(file_path=two_hinges_on_one_body_path).create_world()
+    model = mujoco.MjModel.from_xml_path(two_hinges_on_one_body_path)
+    data = mujoco.MjData(model)
+    positions = {"temperature": 0.3, "water": 0.4}
+    for name, position in positions.items():
+        data.qpos[model.joint(name).qposadr[0]] = position
+        world.get_connection_by_name(name=name).position = position
+    mujoco.mj_kinematics(model, data)
+
+    handle = world.get_kinematic_structure_entity_by_name(name="handle")
+    pose = world.compute_forward_kinematics_np(root=world.root, tip=handle)
+
+    assert pose[:3, 3] == pytest.approx(data.body("handle").xpos, abs=1e-9)
+    assert pose[:3, :3] == pytest.approx(
+        data.body("handle").xmat.reshape(3, 3), abs=1e-9
+    )
