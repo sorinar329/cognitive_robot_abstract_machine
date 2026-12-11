@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RoboCasa dashboard</title>
+<style>
+  :root { --line: #d8dbe0; --muted: #667085; --accent: #2563eb; --ok: #15803d; --bad: #b91c1c; --warn: #a16207; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: #1f2933; background: #f6f7f9; }
+  header { padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--line); display: flex; gap: 16px; align-items: baseline; }
+  header h1 { font-size: 17px; margin: 0; }
+  header .counts { color: var(--muted); }
+  main { display: grid; grid-template-columns: minmax(520px, 1fr) minmax(520px, 1fr); gap: 12px; padding: 12px; height: calc(100vh - 46px); }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 6px; display: flex; flex-direction: column; min-height: 0; }
+  section h2 { font-size: 14px; margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  .filters input, .filters select { font: inherit; padding: 3px 6px; }
+  .scroll { overflow: auto; min-height: 0; flex: 1; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid #eef0f3; white-space: nowrap; }
+  th { position: sticky; top: 0; background: #fafbfc; font-weight: 600; }
+  tr.task { cursor: pointer; }
+  tr.task:hover { background: #f2f6ff; }
+  tr.selected { background: #e3ecff !important; }
+  .status { padding: 1px 6px; border-radius: 10px; font-size: 12px; background: #eef0f3; }
+  .status.human_accepted { background: #dcfce7; color: var(--ok); }
+  .status.claude_accepted { background: #e0f2fe; color: #0369a1; }
+  .status.failed { background: #fee2e2; color: var(--bad); }
+  .status.in_progress { background: #fef9c3; color: var(--warn); }
+  .status.not_performable { color: #98a2b3; }
+  .outcome.succeeded { color: var(--ok); font-weight: 600; }
+  .outcome.failed, .outcome.crashed { color: var(--bad); font-weight: 600; }
+  #details { padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+  .panel { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+  .panel h3 { font-size: 13px; margin: 0 0 6px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  textarea { width: 100%; font: inherit; min-height: 48px; }
+  button { font: inherit; padding: 4px 10px; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 4px; cursor: pointer; }
+  button.plain { background: #fff; color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  #view { width: 100%; max-width: 640px; aspect-ratio: 4 / 3; background: #111; border-radius: 4px; cursor: grab; user-select: none; }
+  video { width: 100%; max-width: 640px; border-radius: 4px; }
+  pre { margin: 0; max-height: 220px; overflow: auto; background: #111827; color: #e5e7eb; padding: 6px 8px; border-radius: 4px; font-size: 12px; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>RoboCasa dashboard</h1>
+  <span class="counts" id="counts"></span>
+</header>
+<main>
+  <section>
+    <h2>Tasks per robot</h2>
+    <div class="filters">
+      <select id="robot-filter"></select>
+      <input id="name-filter" placeholder="task name">
+      <select id="status-filter"><option value="">every status</option></select>
+      <select id="kind-filter"><option value="">atomic and composite</option><option>atomic</option><option>composite</option></select>
+      <select id="capability-filter"><option value="">any capability</option></select>
+      <label><input type="checkbox" id="runnable-filter"> runnable only</label>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Task</th><th>Kind</th><th>Status</th><th>Code reviewed</th><th>Runnable</th></tr></thead>
+        <tbody id="tasks"></tbody>
+      </table>
+    </div>
+  </section>
+  <section>
+    <h2 id="details-title">Select a task, or a run below</h2>
+    <div id="details">
+      <div class="panel" id="attempt-panel" hidden>
+        <h3>Where the robot stands</h3>
+        <div class="row">
+          <select id="attempt-status"></select>
+          <label><input type="checkbox" id="attempt-reviewed"> code reviewed by a person</label>
+          <button id="attempt-save">Save</button>
+          <span class="muted" id="attempt-saved"></span>
+        </div>
+        <textarea id="attempt-note" placeholder="note"></textarea>
+      </div>
+      <div class="panel" id="run-form" hidden>
+        <h3>Run it</h3>
+        <div class="row">
+          <label>seed <input id="run-seed" type="number" value="0" style="width: 70px"></label>
+          <label>kitchen height <input id="run-height" type="number" step="0.025" min="0.5" max="1" placeholder="robot's own" style="width: 110px"></label>
+          <button id="run-start">Run</button>
+        </div>
+      </div>
+      <div class="panel" id="run-panel" hidden>
+        <h3 id="run-title"></h3>
+        <div class="row muted" id="run-facts"></div>
+        <div class="row" id="run-waiting" hidden><span id="run-waiting-text"></span><button class="plain" id="run-cancel">Cancel</button></div>
+        <img id="view" alt="live view" draggable="false">
+        <div class="muted">Drag to turn the camera, scroll to zoom. The view follows the robot.</div>
+        <video id="run-video" controls hidden></video>
+        <pre id="run-log"></pre>
+      </div>
+      <div class="panel">
+        <h3>Runs</h3>
+        <div class="scroll" style="max-height: 260px">
+          <table>
+            <thead><tr><th>Started</th><th>Task</th><th>Seed</th><th>Height</th><th>State</th><th>Verdict</th><th>Duration</th></tr></thead>
+            <tbody id="runs"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+const statuses = ["not_performable", "not_tried_yet", "in_progress", "failed", "claude_accepted", "human_accepted"];
+let rows = [], runs = [], selectedTask = null, selectedRun = null;
+let camera = {azimuth: 135, elevation: -25, distance: 2.5, lookat_height: 0.7};
+
+const $ = id => document.getElementById(id);
+const text = value => value === null || value === undefined ? "" : String(value);
+const escape = value => text(value).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+async function answer(response) {
+  if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
+  return response.headers.get("content-type")?.includes("json") ? response.json() : response.text();
+}
+
+for (const status of statuses) {
+  $("status-filter").add(new Option(status.replaceAll("_", " "), status));
+  $("attempt-status").add(new Option(status.replaceAll("_", " "), status));
+}
+
+async function loadTasks() {
+  rows = await answer(await fetch("/api/tasks"));
+  const robots = [...new Set(rows.map(row => row.robot_name))];
+  const robotFilter = $("robot-filter");
+  if (robotFilter.options.length === 0) robots.forEach(robot => robotFilter.add(new Option(robot, robot)));
+  const capabilities = [...new Set(rows.flatMap(row => row.required_capabilities))].sort();
+  const capabilityFilter = $("capability-filter");
+  if (capabilityFilter.options.length === 1) capabilities.forEach(c => capabilityFilter.add(new Option(c.replaceAll("_", " "), c)));
+  showTasks();
+}
+
+function visibleRows() {
+  const name = $("name-filter").value.toLowerCase();
+  return rows.filter(row => row.robot_name === $("robot-filter").value
+    && row.task_name.toLowerCase().includes(name)
+    && (!$("status-filter").value || row.attempt.status === $("status-filter").value)
+    && (!$("kind-filter").value || row.kind === $("kind-filter").value)
+    && (!$("capability-filter").value || row.required_capabilities.includes($("capability-filter").value))
+    && (!$("runnable-filter").checked || row.is_runnable));
+}
+
+function showTasks() {
+  const robotRows = rows.filter(row => row.robot_name === $("robot-filter").value);
+  const count = status => robotRows.filter(row => row.attempt.status === status).length;
+  $("counts").textContent = `${robotRows.length} tasks: ` + statuses.map(s => `${count(s)} ${s.replaceAll("_", " ")}`).join(", ");
+  $("tasks").innerHTML = visibleRows().map(row => `
+    <tr class="task ${selectedTask && selectedTask.task_name === row.task_name && selectedTask.robot_name === row.robot_name ? "selected" : ""}" data-task="${escape(row.task_name)}">
+      <td>${escape(row.task_name)}</td><td>${escape(row.kind)}</td>
+      <td><span class="status ${row.attempt.status}">${row.attempt.status.replaceAll("_", " ")}</span></td>
+      <td>${row.attempt.code_reviewed_by_human ? "yes" : ""}</td><td>${row.is_runnable ? "yes" : ""}</td>
+    </tr>`).join("");
+}
+
+function selectTask(taskName) {
+  selectedTask = rows.find(row => row.robot_name === $("robot-filter").value && row.task_name === taskName);
+  $("details-title").textContent = `${selectedTask.task_name} by ${selectedTask.robot_name}`;
+  $("attempt-panel").hidden = false;
+  $("attempt-status").value = selectedTask.attempt.status;
+  $("attempt-note").value = selectedTask.attempt.note;
+  $("attempt-reviewed").checked = selectedTask.attempt.code_reviewed_by_human;
+  $("attempt-saved").textContent = "";
+  $("run-form").hidden = !selectedTask.is_runnable;
+  showTasks();
+}
+
+async function saveAttempt() {
+  const attempt = {status: $("attempt-status").value, note: $("attempt-note").value, code_reviewed_by_human: $("attempt-reviewed").checked};
+  await answer(await fetch(`/api/attempts/${encodeURIComponent(selectedTask.robot_name)}/${encodeURIComponent(selectedTask.task_name)}`,
+    {method: "PUT", headers: {"content-type": "application/json"}, body: JSON.stringify(attempt)}));
+  $("attempt-saved").textContent = "saved to task_attempts.json";
+  const taskName = selectedTask.task_name;
+  await loadTasks();
+  selectTask(taskName);
+}
+
+async function startRun() {
+  const height = $("run-height").value;
+  const request = {robot_name: selectedTask.robot_name, task_name: selectedTask.task_name, seed: Number($("run-seed").value),
+                   floor_standing_height_factor: height === "" ? null : Number(height)};
+  const run = await answer(await fetch("/api/runs", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(request)}));
+  await loadRuns();
+  selectRun(run.run_id);
+}
+
+async function loadRuns() {
+  runs = await answer(await fetch("/api/runs"));
+  $("runs").innerHTML = runs.map(run => `
+    <tr class="task ${selectedRun === run.run_id ? "selected" : ""}" data-run="${escape(run.run_id)}">
+      <td>${escape(run.started_at ? run.started_at.replace("T", " ").slice(0, 19) : "")}</td>
+      <td>${escape(run.request.task_name)}</td><td>${run.request.seed}</td>
+      <td>${escape(run.request.floor_standing_height_factor ?? "")}</td><td>${run.queue_state}${run.runs_ahead === null ? "" : ` (${run.runs_ahead} ahead)`}</td>
+      <td class="outcome ${escape(run.outcome)}">${escape(run.outcome ?? "")}</td>
+      <td>${run.duration_seconds === null ? "" : run.duration_seconds.toFixed(1) + " s"}</td>
+    </tr>`).join("");
+  if (selectedRun) showRun();
+}
+
+function selectRun(runId) {
+  const isNew = selectedRun !== runId;
+  selectedRun = runId;
+  if (isNew) {
+    $("view").src = `/api/runs/${encodeURIComponent(runId)}/stream`;
+    $("run-video").hidden = true;
+    $("run-video").removeAttribute("src");
+  }
+  loadRuns();
+}
+
+async function showRun() {
+  const run = runs.find(run => run.run_id === selectedRun);
+  if (!run) return;
+  $("run-panel").hidden = false;
+  $("run-title").textContent = `${run.request.task_name}, seed ${run.request.seed}`;
+  $("run-facts").textContent = `${run.queue_state}` + (run.outcome ? `, ${run.outcome}` : "")
+    + (run.duration_seconds === null ? "" : `, ${run.duration_seconds.toFixed(1)} s`)
+    + (run.exit_code === null ? "" : `, exit code ${run.exit_code}`) + `, ${run.run_id}`;
+  const isWaiting = run.queue_state === "waiting";
+  $("run-waiting").hidden = !isWaiting;
+  if (isWaiting) {
+    $("run-waiting-text").textContent = run.runs_ahead === 0
+      ? "Waiting to start."
+      : `Waiting in the queue: ${run.runs_ahead} run${run.runs_ahead === 1 ? "" : "s"} ahead, performed one at a time.`;
+    $("run-log").textContent = "";
+    return;
+  }
+  const log = await fetch(`/api/runs/${encodeURIComponent(run.run_id)}/log`);
+  const logView = $("run-log");
+  const atEnd = logView.scrollTop + logView.clientHeight >= logView.scrollHeight - 4;
+  logView.textContent = log.ok ? await log.text() : "no log: the run was not started from this dashboard";
+  if (atEnd) logView.scrollTop = logView.scrollHeight;
+  if (run.queue_state === "ended" && run.has_video && $("run-video").hidden) {
+    $("run-video").src = `/api/runs/${encodeURIComponent(run.run_id)}/video`;
+    $("run-video").hidden = false;
+  }
+}
+
+let cameraTimer = null;
+function sendCamera() {
+  if (cameraTimer || !selectedRun) return;
+  cameraTimer = setTimeout(async () => {
+    cameraTimer = null;
+    await fetch(`/api/runs/${encodeURIComponent(selectedRun)}/camera`, {method: "PUT", headers: {"content-type": "application/json"}, body: JSON.stringify(camera)});
+  }, 100);
+}
+
+let drag = null;
+$("view").addEventListener("mousedown", event => { drag = {x: event.clientX, y: event.clientY}; $("view").style.cursor = "grabbing"; });
+window.addEventListener("mouseup", () => { drag = null; $("view").style.cursor = "grab"; });
+window.addEventListener("mousemove", event => {
+  if (!drag) return;
+  camera.azimuth -= (event.clientX - drag.x) * 0.4;
+  camera.elevation = Math.max(-89, Math.min(89, camera.elevation - (event.clientY - drag.y) * 0.4));
+  drag = {x: event.clientX, y: event.clientY};
+  sendCamera();
+});
+$("view").addEventListener("wheel", event => {
+  event.preventDefault();
+  camera.distance = Math.max(0.5, Math.min(10, camera.distance * (event.deltaY > 0 ? 1.1 : 1 / 1.1)));
+  sendCamera();
+}, {passive: false});
+
+$("tasks").addEventListener("click", event => { const row = event.target.closest("tr"); if (row) selectTask(row.dataset.task); });
+$("runs").addEventListener("click", event => { const row = event.target.closest("tr"); if (row) selectRun(row.dataset.run); });
+["robot-filter", "name-filter", "status-filter", "kind-filter", "capability-filter", "runnable-filter"].forEach(id => $(id).addEventListener("input", showTasks));
+$("attempt-save").addEventListener("click", saveAttempt);
+$("run-start").addEventListener("click", startRun);
+$("run-cancel").addEventListener("click", async () => {
+  await fetch(`/api/runs/${encodeURIComponent(selectedRun)}`, {method: "DELETE"});
+  selectedRun = null;
+  $("run-panel").hidden = true;
+  $("view").removeAttribute("src");
+  loadRuns();
+});
+
+loadTasks();
+loadRuns();
+setInterval(loadRuns, 2000);
+</script>
+</body>
+</html>

@@ -29,11 +29,16 @@ dependencies = [
     "semantic_digital_twin>=26.11.0",
     "krrood_spatial_math[casadi]>=26.11.0",
     "krrood_image>=26.11.0",
+    "fastapi",
+    "uvicorn",
 ]
 
 [tool.setuptools]
 package-dir = {"" = "src"}
 include-package-data = true
+
+[tool.setuptools.package-data]
+experiments = ["robocasa_benchmark/*.json", "robocasa_dashboard/static/*"]
 
 [tool.setuptools.dynamic]
 version = {attr = "experiments._version.__version__"}
