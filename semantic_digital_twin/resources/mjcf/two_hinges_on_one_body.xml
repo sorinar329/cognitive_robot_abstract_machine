@@ -1,0 +1,14 @@
+<mujoco>
+  <!-- A faucet handle like RoboCasa's sinks have: one body turned by two hinges, about
+       different axes through different points. -->
+  <worldbody>
+    <body name="sink" pos="1 0 0.8">
+      <geom type="box" size="0.2 0.2 0.05" mass="5"/>
+      <body name="handle" pos="0.1 0.2 0.1" quat="0.9238795 0 0 0.3826834">
+        <joint name="temperature" type="hinge" axis="1 0 0" pos="0.02 0 0.01" range="-0.785 0.785"/>
+        <joint name="water" type="hinge" axis="0 1 0" pos="0 0.03 0" range="0 0.5"/>
+        <geom type="box" size="0.05 0.01 0.01" pos="0.05 0 0" mass="0.1"/>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>
