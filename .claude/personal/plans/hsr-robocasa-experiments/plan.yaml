@@ -84,11 +84,10 @@ items:
   track: core
   session: https://claude.ai/code/session_01Meb8t8hZk8xAB2ZF2VEBU9
   depends_on: []
-  status: blocked
-  blockers:
-  - 'The user decides: rewrite the sampled reach analytically (the reviewer''s request; a 2-link
-    planar chain in the arm''s plane) or drop it. Nothing on the integration branch calls it.'
-  notes: semantic_digital_twin robots. The fork PR PR 45 is closed; the cram2 PR is open.
+  status: deferred
+  notes: semantic_digital_twin robots. Closed unmerged on 2026-12-11 after both reviewers asked why it is needed;
+    nothing calls it; the experiments stand at a fixed clearance before the fixture and let Giskard solve
+    the arm. If a reach estimate is needed later, use RobotKinematicChain.approximate_length.
 
 - id: mujoco-fixtures-skip-contacts-with-each-other
   title: Keep fixtures from colliding with each other in MuJoCo
