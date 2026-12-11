@@ -48,7 +48,7 @@ def test_the_drawer_opened_slides_out_of_the_fixture_the_task_refers_to(
 ):
     drawer = open_drawer.drawer_in(world=kitchen)
 
-    assert drawer.root.parent_kinematic_structure_entity is open_drawer.faced_fixture
+    assert drawer.root.parent_kinematic_structure_entity is open_drawer.drawer_case
 
 
 # %% the grasp

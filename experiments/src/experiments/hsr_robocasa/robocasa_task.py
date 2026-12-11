@@ -376,6 +376,21 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
         ]
         return ExtentAlongHeading(nearest=min(distances), farthest=max(distances))
 
+    def standing_distance(self, *, world: World) -> float:
+        """
+        :param world: The world holding the HSR and the kitchen.
+        :return: How far along :attr:`facing` the HSR's root stands when its base is
+            :attr:`base_clearance` before the front of :attr:`faced_fixture`.
+        """
+        robot = self.robot_in(world=world)
+        base_box = robot.mobile_base.root.collision.bounding_box_collection_in_frame(
+            reference_frame=robot.root
+        ).bounding_box()
+        fixture_front = self.extent_along_heading(
+            body=self.faced_fixture, world=world
+        ).nearest
+        return fixture_front - base_box.max_x - self.base_clearance
+
     def standing_pose_facing(
         self, *, point: Point3Dimensional, world: World
     ) -> Pose2Dimensional:
@@ -389,12 +404,6 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
         robot = self.robot_in(world=world)
         facing = self.facing
         left = np.array([-facing[1], facing[0]])
-        fixture_front = self.extent_along_heading(
-            body=self.faced_fixture, world=world
-        ).nearest
-        base_box = robot.mobile_base.root.collision.bounding_box_collection_in_frame(
-            reference_frame=robot.root
-        ).bounding_box()
         arm_root = world.get_connection_by_name(name=HSRBJoint.ARM_FLEX).child
         arm_offset = float(
             world.compute_forward_kinematics(root=robot.root, tip=arm_root).to_np()[
@@ -402,8 +411,8 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
             ]
         )
         target = np.array([float(point.x), float(point.y)])
-        distance_ahead = float(np.dot(target, facing)) - (
-            fixture_front - base_box.max_x - self.base_clearance
+        distance_ahead = float(np.dot(target, facing)) - self.standing_distance(
+            world=world
         )
         x, y = target - distance_ahead * facing - arm_offset * left
         return Pose2Dimensional.from_xy_yaw(

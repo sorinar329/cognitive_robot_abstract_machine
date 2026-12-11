@@ -249,7 +249,8 @@
    "code_reviewed_by_human": false
   },
   "CloseDrawer": {
-   "status": "not_tried_yet",
+   "status": "human_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check in the 90 % kitchen (2026-12-11), in 31-39 s headless. Demo watched and accepted on 2026-12-11; code not yet reviewed.",
    "code_reviewed_by_human": false
   },
   "CloseElectricKettleLid": {
