@@ -10,6 +10,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
+from http import HTTPStatus
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -18,6 +19,7 @@ from krrood.patterns.path_enumeration import PathEnumeration
 from krrood.utils import recursive_subclasses
 from typing_extensions import Iterator
 
+from experiments.hsr_robocasa.exceptions import UnknownRunnableTaskError
 from experiments.hsr_robocasa.simulation_view import OrbitCamera, ViewFile
 from experiments.hsr_robocasa.task_registry import RunnableTasks
 from experiments.hsr_robocasa.task_runs import RunFile, RunFolder, RunOutcome
@@ -196,7 +198,8 @@ class RunSummary:
 
     outcome: RunOutcome | None
     """
-    How the run ended, or ``None`` while it has not started recording.
+    How the run ended, or ``None`` while it has not started recording; crashed for a
+    run whose process ended before it started recording.
     """
 
     started_at: datetime | None
@@ -212,6 +215,12 @@ class RunSummary:
     has_video: bool
     """
     Whether the run has rendered a video.
+    """
+
+    exit_code: int | None = None
+    """
+    The exit code of the run's process, or ``None`` if this session did not start it or
+    it has not ended.
     """
 
 
@@ -304,16 +313,20 @@ class Dashboard:
     def run_summaries(self) -> list[RunSummary]:
         """
         :return: The runs of this session not yet recording, newest first, then every
-            run of the archive, newest first.
+            run of the archive, newest first; each run once.
         """
-        waiting = [
-            run for run in reversed(self.run_queue.runs) if not run.folder.has_record
+        recorded_folders = self.run_queue.archive.folders()
+        recorded_run_ids = {folder.run_id for folder in recorded_folders}
+        not_recording = [
+            run
+            for run in reversed(self.run_queue.runs)
+            if run.folder.run_id not in recorded_run_ids
         ]
         return [
-            *(self.summary_of_queued_run(run=run) for run in waiting),
+            *(self.summary_of_queued_run(run=run) for run in not_recording),
             *(
                 self.summary_of_recorded_run(folder=folder)
-                for folder in self.run_queue.archive.folders()
+                for folder in recorded_folders
             ),
         ]
 
@@ -326,10 +339,11 @@ class Dashboard:
             run_id=run.folder.run_id,
             request=run.request,
             queue_state=run.state,
-            outcome=None,
+            outcome=RunOutcome.CRASHED if run.state == QueueState.ENDED else None,
             started_at=None,
             duration_seconds=None,
             has_video=False,
+            exit_code=run.exit_code,
         )
 
     def summary_of_recorded_run(self, *, folder: RunFolder) -> RunSummary:
@@ -354,16 +368,21 @@ class Dashboard:
                 None if record.duration is None else record.duration.total_seconds()
             ),
             has_video=(folder.directory / ViewFile.VIDEO).exists(),
+            exit_code=None if queued_run is None else queued_run.exit_code,
         )
 
     def run_folder(self, *, run_id: str) -> RunFolder:
         """
         :param run_id: The name of a run.
         :return: The run's folder.
-        :raises UnknownRunError: If no run has that name.
+        :raises UnknownRunError: If no run of the archive has that name.
         """
         folder = self.run_queue.archive.folder(run_id=run_id)
-        if not folder.directory.is_dir():
+        is_in_archive = (
+            folder.directory.resolve().parent
+            == self.run_queue.archive.directory.resolve()
+        )
+        if not is_in_archive or not folder.directory.is_dir():
             raise UnknownRunError(run_id=run_id)
         return folder
 
@@ -387,16 +406,16 @@ class Dashboard:
         queued_run = self.run_queue.queued_run(run_id=run_id)
         return queued_run is not None and queued_run.state != QueueState.ENDED
 
-    def frames(self, *, run_id: str) -> Iterator[bytes]:
+    def frames(self, *, folder: RunFolder) -> Iterator[bytes]:
         """
-        :param run_id: The name of a run.
+        :param folder: The folder of a run.
         :return: The run's frames as the parts of :attr:`MediaType.FRAME_STREAM`, each new
             frame as it is rendered, until the run ends; an ended run's last frame alone.
         """
-        frame_path = self.run_folder(run_id=run_id).directory / ViewFile.FRAME
+        frame_path = folder.directory / ViewFile.FRAME
         last_frame_time = None
         while True:
-            is_live = self.is_live(run_id=run_id)
+            is_live = self.is_live(run_id=folder.run_id)
             if frame_path.exists() and frame_path.stat().st_mtime_ns != last_frame_time:
                 last_frame_time = frame_path.stat().st_mtime_ns
                 yield (
@@ -416,6 +435,7 @@ class Dashboard:
         application.add_exception_handler(UnknownRunError, answer_not_found)
         application.add_exception_handler(MissingRunFileError, answer_not_found)
         application.add_exception_handler(MissingTaskAttemptError, answer_not_found)
+        application.add_exception_handler(UnknownRunnableTaskError, answer_not_found)
 
         @application.get(Route.PAGE)
         def page() -> FileResponse:
@@ -426,7 +446,7 @@ class Dashboard:
             return self.task_rows()
 
         @application.put(Route.ATTEMPT)
-        def attempt(robot_name: str, task_name: str, attempt: TaskAttempt) -> None:
+        def set_attempt(robot_name: str, task_name: str, attempt: TaskAttempt) -> None:
             self.record_attempt(
                 robot_name=robot_name, task_name=task_name, attempt=attempt
             )
@@ -437,6 +457,9 @@ class Dashboard:
 
         @application.post(Route.RUNS)
         def submit(request: RunRequest) -> RunSummary:
+            self.runnable_tasks.task_type(
+                robot_name=request.robot_name, task_name=request.task_name
+            )
             return self.summary_of_queued_run(
                 run=self.run_queue.submit(request=request)
             )
@@ -451,7 +474,8 @@ class Dashboard:
         @application.get(Route.RUN_STREAM)
         def stream(run_id: str) -> StreamingResponse:
             return StreamingResponse(
-                self.frames(run_id=run_id), media_type=MediaType.FRAME_STREAM
+                self.frames(folder=self.run_folder(run_id=run_id)),
+                media_type=MediaType.FRAME_STREAM,
             )
 
         @application.get(Route.RUN_VIDEO)
@@ -462,7 +486,7 @@ class Dashboard:
             )
 
         @application.put(Route.RUN_CAMERA)
-        def camera(run_id: str, camera: OrbitCamera) -> None:
+        def set_camera(run_id: str, camera: OrbitCamera) -> None:
             camera.save(path=self.run_folder(run_id=run_id).directory / ViewFile.CAMERA)
 
         return application
@@ -476,4 +500,6 @@ def answer_not_found(request: Request, exception: Exception) -> JSONResponse:
     :param exception: Why it was not found.
     :return: A response with status 404 and the exception's message.
     """
-    return JSONResponse(status_code=404, content={"detail": str(exception)})
+    return JSONResponse(
+        status_code=HTTPStatus.NOT_FOUND, content={"detail": str(exception)}
+    )

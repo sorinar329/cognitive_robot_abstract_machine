@@ -166,7 +166,8 @@ class TaskAttempts:
 
     def save(self, *, path: Path = CatalogueFile.TASK_ATTEMPTS) -> None:
         """
-        Store the attempts in ``path``, replacing what is there.
+        Store the attempts in ``path``, replacing what is there, so that a reader never
+        sees it half written.
 
         :param path: The file the attempts are kept in.
         """
@@ -176,7 +177,9 @@ class TaskAttempts:
             }
             for robot_name, attempts in self.attempts_by_robot_name.items()
         }
-        path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
+        draft = path.with_name(f".{path.name}")
+        draft.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
+        draft.replace(path)
 
     def record_attempt(
         self, *, robot_name: str, task_name: str, attempt: TaskAttempt

@@ -221,7 +221,8 @@ async function showRun() {
   $("run-panel").hidden = false;
   $("run-title").textContent = `${run.request.task_name}, seed ${run.request.seed}`;
   $("run-facts").textContent = `${run.queue_state}` + (run.outcome ? `, ${run.outcome}` : "")
-    + (run.duration_seconds === null ? "" : `, ${run.duration_seconds.toFixed(1)} s`) + `, ${run.run_id}`;
+    + (run.duration_seconds === null ? "" : `, ${run.duration_seconds.toFixed(1)} s`)
+    + (run.exit_code === null ? "" : `, exit code ${run.exit_code}`) + `, ${run.run_id}`;
   const log = await fetch(`/api/runs/${encodeURIComponent(run.run_id)}/log`);
   const logView = $("run-log");
   const atEnd = logView.scrollTop + logView.clientHeight >= logView.scrollHeight - 4;

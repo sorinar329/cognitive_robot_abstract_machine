@@ -47,10 +47,11 @@ def main() -> None:
     arguments = parser.parse_args()
     run_queue = RunQueue(archive=RunArchive(directory=arguments.archive_directory))
     run_queue.start()
-    print(f"RoboCasa dashboard: http://127.0.0.1:{arguments.port}")
+    host = "127.0.0.1"
+    print(f"RoboCasa dashboard: http://{host}:{arguments.port}")
     uvicorn.run(
         Dashboard(run_queue=run_queue).to_application(),
-        host="127.0.0.1",
+        host=host,
         port=arguments.port,
         log_level="warning",
     )
