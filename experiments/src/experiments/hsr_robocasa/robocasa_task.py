@@ -41,6 +41,7 @@ from semantic_digital_twin.specifications.worlds import WorldSpecification
 from semantic_digital_twin.world import World
 from semantic_digital_twin.world_description.world_entity import Body
 
+from experiments.hsr_robocasa.simulation_view import SimulationView, ViewedMujocoSim
 from experiments.hsr_robocasa.success_condition import RoboCasaSuccessCondition
 from experiments.robocasa_benchmark.robots import HSRRoboCasaRobot, RoboCasaRobot
 
@@ -162,6 +163,11 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
     fingers hold it.
     """
 
+    simulation_view: SimulationView | None = None
+    """
+    The view the running simulation is rendered into, or ``None`` to render none.
+    """
+
     task: RoboCasaTask = field(init=False)
     """
     The task as RoboCasa composed it, loaded by :meth:`build_scene`.
@@ -274,12 +280,23 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
         return [RobotAccess(robot=self.robot_in(world=world))]
 
     def build_simulation(self, *, world: World) -> MujocoSim:
-        return MujocoSim(
+        """
+        As :meth:`RobotDemonstration.build_simulation`, rendered into
+        :attr:`simulation_view` if there is one.
+        """
+        settings = dict(
             world=world,
             headless=self.headless,
             cone=self.friction_cone,
             impratio=self.impedance_ratio,
             noslip_iterations=self.no_slip_iterations,
+        )
+        if self.simulation_view is None:
+            return MujocoSim(**settings)
+        return ViewedMujocoSim(
+            view=self.simulation_view,
+            followed_body=self.robot_in(world=world).root,
+            **settings,
         )
 
     # %% the outcome

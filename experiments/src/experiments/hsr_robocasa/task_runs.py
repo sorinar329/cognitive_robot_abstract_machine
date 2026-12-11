@@ -16,6 +16,7 @@ from krrood.adapters.json_serializer import from_json, to_json
 from typing_extensions import Self
 
 from experiments.hsr_robocasa.robocasa_task import HSRRoboCasaTask
+from experiments.hsr_robocasa.simulation_view import SimulationView
 
 # %% where a run comes from
 
@@ -287,6 +288,12 @@ class TaskRun:
     The folder the run is recorded in.
     """
 
+    is_viewed: bool = True
+    """
+    Whether the running simulation is rendered into :attr:`folder`: its latest frame
+    and its video.
+    """
+
     def perform(self) -> RunRecord:
         """
         Perform the task and record RoboCasa's verdict on it.
@@ -306,6 +313,11 @@ class TaskRun:
             seed=self.seed,
             headless=True,
             floor_standing_height_factor=self.floor_standing_height_factor,
+            simulation_view=(
+                SimulationView(directory=self.folder.directory)
+                if self.is_viewed
+                else None
+            ),
         )
         succeeded = task.is_successful(world=task.run())
         record = replace(
