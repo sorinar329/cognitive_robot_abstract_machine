@@ -124,16 +124,6 @@ items:
     by logic and physical limits, not simulation. HSRRoboCasaRobot: no upper cabinets, 285
     of 365 performable. task_attempts.json holds status, note and code_reviewed_by_human per
     robot and task (committed 2b99dd9ff6, in the integration branch).'
-- id: close-drawer
-  title: HSR CloseDrawer
-  branch: close-drawer
-  track: experiments
-  depends_on: []
-  status: not started
-  recommended_model: sonnet
-  kind: feature
-  notes: Same pattern as open-drawer. What both need (standing in front of a drawer, the handle
-    grasp) moves into the runner rather than being duplicated.
 - id: upper-cabinet-pick-place
   title: HSR PickPlaceCounterToCabinet and PickPlaceCabinetToCounter
   track: experiments
@@ -145,4 +135,4 @@ items:
     m), so the catalogue marks every cabinet task not performable for the HSR. Decided 2026-12-08
     to keep the real HSR and the lowered kitchen; lowering the wall cabinets with the counters
     is to be tried later.
-landed_item_count: 5
+landed_item_count: 6

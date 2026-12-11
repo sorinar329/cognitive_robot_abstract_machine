@@ -4,7 +4,6 @@ mujoco-fixtures-skip-contacts-with-each-other	hsr-robocasa-experiments
 mujoco-stepped-simulation-reads-back-once	hsr-robocasa-experiments
 hsr-robocasa-task-runner	hsr-robocasa-experiments
 robocasa-task-catalogue	hsr-robocasa-experiments
-close-drawer	hsr-robocasa-experiments
 wind-turbine-annotation	offshore-wind-farm-demo
 offshore-wind-farm-world	offshore-wind-farm-demo
 wind-farm-simulation	offshore-wind-farm-demo
