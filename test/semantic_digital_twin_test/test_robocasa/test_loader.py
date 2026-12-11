@@ -6,6 +6,10 @@ pytest.importorskip("robosuite", reason="robosuite is not installed")
 from semantic_digital_twin.adapters.robocasa_dataset.exceptions import (
     RoboCasaTaskNotFoundError,
 )
+from semantic_digital_twin.adapters.robocasa_dataset.joint_positions import (
+    RoboCasaJointPositions,
+    RoboCasaJointRange,
+)
 from semantic_digital_twin.adapters.robocasa_dataset.loader import (
     RoboCasaDatasetLoader,
 )
@@ -222,28 +226,64 @@ def test_a_task_world_weighs_its_objects_as_robocasa_simulates_them(
     )
 
 
+def drawer_joint_name(environment) -> str:
+    """
+    :return: The name of the slide of the drawer ``environment``'s task refers to.
+    """
+    model = environment.sim.model
+    [name] = [
+        model.joint_id2name(joint)
+        for joint in range(model.njnt)
+        if environment.drawer.name in (model.joint_id2name(joint) or "")
+    ]
+    return name
+
+
 def test_load_task_keeps_the_joints_where_robocasa_set_them(
     robocasa_loader, counter_to_drawer_environment
 ):
     """
     A drawer RoboCasa opens to set a task up stands open in the loaded world, as far as
-    RoboCasa opened it.
+    RoboCasa opened it, in the direction the world runs the drawer's slide.
     """
     environment = counter_to_drawer_environment
     model, data = environment.sim.model, environment.sim.data
-    [drawer_joint] = [
-        model.joint_id2name(joint)
-        for joint in range(model.njnt)
-        if environment.drawer.name in (model.joint_id2name(joint) or "")
-    ]
-    opened_to = float(data.qpos[model.jnt_qposadr[model.joint_name2id(drawer_joint)]])
+    joint = model.joint_name2id(drawer_joint_name(environment))
+    opened_to = float(data.qpos[model.jnt_qposadr[joint]])
+    lower, upper = model.jnt_range[joint]
 
     task = robocasa_loader.load_task_from_environment(environment=environment)
 
     assert opened_to != 0.0
     assert task.world.get_connection_by_name(
-        name=drawer_joint
-    ).position == pytest.approx(opened_to)
+        name=drawer_joint_name(environment)
+    ).position == pytest.approx(
+        RoboCasaJointRange(lower=float(lower), upper=float(upper)).direction_in_world
+        * opened_to
+    )
+
+
+def test_a_drawer_opened_in_the_world_is_opened_in_robocasa(
+    robocasa_loader, counter_to_drawer_environment
+):
+    """
+    A drawer pulled out to its limit in the loaded world is pulled out to the far end of
+    its slide in RoboCasa's simulation.
+    """
+    environment = counter_to_drawer_environment
+    model, data = environment.sim.model, environment.sim.data
+    joint = model.joint_name2id(drawer_joint_name(environment))
+    task = robocasa_loader.load_task_from_environment(environment=environment)
+    slide = task.world.get_connection_by_name(name=drawer_joint_name(environment))
+    slide.position = slide.dof.limits.upper.position
+
+    RoboCasaJointPositions(environment=environment).copy_to_environment(
+        world=task.world
+    )
+
+    assert data.qpos[model.jnt_qposadr[joint]] == pytest.approx(
+        model.jnt_range[joint][0]
+    )
 
 
 # %% the floor and the fixtures a task refers to
