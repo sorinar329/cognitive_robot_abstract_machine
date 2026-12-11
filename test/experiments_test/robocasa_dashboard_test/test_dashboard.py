@@ -240,6 +240,39 @@ def test_a_run_whose_process_ends_before_recording_is_listed_as_crashed(
     assert listed.exit_code == run.exit_code
 
 
+def test_a_waiting_run_is_listed_with_the_runs_ahead_of_it(client) -> None:
+    client.post(Route.RUNS, json=open_drawer.__dict__)
+    client.post(Route.RUNS, json=open_drawer.__dict__)
+
+    later, earlier = client.get(Route.RUNS).json()
+
+    assert (earlier["runs_ahead"], later["runs_ahead"]) == (0, 1)
+
+
+def test_a_cancelled_run_is_neither_listed_nor_performed(tmp_path) -> None:
+    queue = QueueWhoseRunsCrash(archive=RunArchive(directory=tmp_path))
+    run = queue.submit(request=open_drawer)
+    client = TestClient(Dashboard(run_queue=queue).to_application())
+
+    response = client.delete(Route.RUN.format(run_id=run.folder.run_id))
+    queue.perform_next()
+
+    assert response.status_code == HTTPStatus.OK
+    assert client.get(Route.RUNS).json() == []
+    assert not run.folder.directory.exists()
+    assert run.exit_code is None
+
+
+def test_a_run_that_has_started_cannot_be_cancelled(client, dashboard) -> None:
+    run = dashboard.run_queue.submit(request=open_drawer)
+    run.state = QueueState.RUNNING
+
+    response = client.delete(Route.RUN.format(run_id=run.folder.run_id))
+
+    assert response.status_code == HTTPStatus.CONFLICT
+    assert run.state == QueueState.RUNNING
+
+
 # %% a run's files
 
 

@@ -6,6 +6,7 @@ own.
 from __future__ import annotations
 
 import queue
+import shutil
 import subprocess
 import sys
 import threading
@@ -14,6 +15,10 @@ from datetime import datetime
 from enum import StrEnum
 
 from experiments.hsr_robocasa.run_task import TaskRunArgument
+from experiments.robocasa_dashboard.exceptions import (
+    RunNotWaitingError,
+    UnknownRunError,
+)
 from experiments.hsr_robocasa.task_runs import (
     RunArchive,
     RunFile,
@@ -72,6 +77,11 @@ class QueueState(StrEnum):
     The run's process has ended.
     """
 
+    CANCELLED = "cancelled"
+    """
+    A viewer cancelled the run before it started.
+    """
+
 
 @dataclass(kw_only=True)
 class QueuedRun:
@@ -125,6 +135,11 @@ class RunQueue:
     The runs not yet started.
     """
 
+    state_lock: threading.Lock = field(default_factory=threading.Lock)
+    """
+    Keeps a run from being cancelled while it is being started.
+    """
+
     def start(self) -> None:
         """
         Start performing the runs requested, now and later, in a thread of their own.
@@ -155,21 +170,60 @@ class RunQueue:
         """
         return next((run for run in self.runs if run.folder.run_id == run_id), None)
 
+    def runs_ahead(self, *, run: QueuedRun) -> int:
+        """
+        :param run: A run of this queue.
+        :return: How many runs asked for before ``run`` still wait or run.
+        """
+        earlier_runs = self.runs[: self.runs.index(run)]
+        return sum(
+            1
+            for earlier_run in earlier_runs
+            if earlier_run.state in (QueueState.WAITING, QueueState.RUNNING)
+        )
+
+    def cancel(self, *, run_id: str) -> None:
+        """
+        Take a waiting run out of the queue and remove its folder.
+
+        :param run_id: The name of the run.
+        :raises UnknownRunError: If this queue has no run of that name.
+        :raises RunNotWaitingError: If the run no longer waits.
+        """
+        run = self.queued_run(run_id=run_id)
+        if run is None:
+            raise UnknownRunError(run_id=run_id)
+        with self.state_lock:
+            if run.state != QueueState.WAITING:
+                raise RunNotWaitingError(run_id=run_id, state=run.state)
+            run.state = QueueState.CANCELLED
+        shutil.rmtree(run.folder.directory)
+
     def work_through_runs(self) -> None:
         """
         Perform the waiting runs one after the other, forever.
         """
         while True:
-            self.perform(run=self.waiting_runs.get())
+            self.perform_next()
+
+    def perform_next(self) -> None:
+        """
+        Wait for the next run asked for and perform it, unless it was cancelled.
+        """
+        run = self.waiting_runs.get()
+        with self.state_lock:
+            if run.state == QueueState.CANCELLED:
+                return
+            run.state = QueueState.RUNNING
+        self.perform(run=run)
 
     def perform(self, *, run: QueuedRun) -> None:
         """
         Perform ``run`` in a process of its own, keep what it prints, and record it as
         crashed if the process ended before RoboCasa judged the task.
 
-        :param run: The run to perform.
+        :param run: The run to perform, already marked as running.
         """
-        run.state = QueueState.RUNNING
         with (run.folder.directory / RunFile.LOG).open("w") as log:
             run.exit_code = subprocess.run(
                 self.command(run=run), stdout=log, stderr=subprocess.STDOUT
