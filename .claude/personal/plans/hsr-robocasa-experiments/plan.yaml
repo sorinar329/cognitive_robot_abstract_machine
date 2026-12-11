@@ -194,10 +194,13 @@ items:
 - id: robocasa-dashboard
   title: Local dashboard that runs RoboCasa tasks on demand
   track: dashboard
+  branch: robocasa-dashboard
+  pull_request_number: 55
+  session: https://claude.ai/code/session_01Meb8t5LV9SSd9d2RbnNpFx
   depends_on:
   - live-simulation-stream
   - task-registry-and-run-records
-  status: not started
+  status: in progress
   recommended_model: opus
   kind: feature
   notes: experiments, FastAPI plus a plain HTML page (the user's choice; new dependency approved).
