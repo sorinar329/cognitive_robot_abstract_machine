@@ -26,6 +26,10 @@ from semantic_digital_twin.adapters.robocasa_dataset.exceptions import (
     RoboCasaObjectInstanceIndexError,
     RoboCasaTaskNotFoundError,
 )
+from semantic_digital_twin.adapters.robocasa_dataset.joint_positions import (
+    RoboCasaJointPositions,
+    RoboCasaJointRange,
+)
 from semantic_digital_twin.adapters.robocasa_dataset.semantics import (
     RoboCasaKitchenApplianceCategory,
     RoboCasaKitchenApplianceResolver,
@@ -38,6 +42,7 @@ from semantic_digital_twin.semantic_annotations.part_whole.furniture_parts impor
     HasDrawers,
     HasHandle,
 )
+from semantic_digital_twin.semantic_annotations.mixins import HasMovableJoint
 from semantic_digital_twin.semantic_annotations.natural_language import (
     NaturalLanguageWithTypeDescription,
 )
@@ -147,28 +152,26 @@ def _mjcf_document_from_element_copy(element: ET.Element) -> str:
 
 def _parse_robosuite_mjcf(parser: MJCFParser) -> World:
     """
-    Relabels a robosuite/RoboCasa-composed MJCF parser's collision-only geoms, then
-    parses it.
+    Parse a robosuite/RoboCasa-composed MJCF in this project's conventions: a geom
+    robosuite treats as collision-only (an unset or ``0`` ``group``) is relabelled
+    :attr:`~GeomVisibilityAndCollisionType.ONLY_COLLIDABLE`, and a joint RoboCasa closes
+    at its upper limit (:class:`RoboCasaJointRange`) is reversed to close at its lower.
 
-    Robosuite's own convention (its ``robosuite.utils.mjcf_utils.sort_elements``) treats a geom
-    with an unset or ``0``-valued ``group`` as collision-only ("contact_geoms"), reserving
-    ``group 1`` for visual geoms ("visual_geoms") - the opposite of this project's own MJCF
-    convention, where :attr:`~GeomVisibilityAndCollisionType.VISIBLE_AND_COLLIDABLE_1` (group 0)
-    is visible. MuJoCo compiles an omitted ``group`` attribute to 0 either way, so the two
-    conventions are indistinguishable by group number alone once parsed: RoboCasa's own
-    collision-decomposition proxy geoms (arbitrary debug colors, never meant to be rendered)
-    must be relabelled to this project's :attr:`~GeomVisibilityAndCollisionType.ONLY_COLLIDABLE`
-    group before the shared, convention-agnostic :class:`MJCFParser` sees them, or they would be
-    parsed as visible and rendered on top of the real materials.
-
-    :param parser: The parser, already constructed from a robosuite/RoboCasa-composed MJCF
-        document, to relabel and parse.
+    :param parser: The parser, already constructed from a robosuite/RoboCasa-composed
+        MJCF document, to relabel and parse.
     :return: The parsed world.
     """
     for body in parser.spec.bodies:
         for geom in body.geoms:
             if geom.group == GeomVisibilityAndCollisionType.VISIBLE_AND_COLLIDABLE_1:
                 geom.group = GeomVisibilityAndCollisionType.ONLY_COLLIDABLE
+    for joint in parser.spec.joints:
+        joint_range = RoboCasaJointRange(
+            lower=float(joint.range[0]), upper=float(joint.range[1])
+        )
+        if joint_range.closes_at_upper_limit:
+            joint.axis = -joint.axis
+            joint.range = [0.0, -joint_range.lower]
     return parser.create_world()
 
 
@@ -425,7 +428,7 @@ class RoboCasaDatasetLoader:
         world = _parse_robosuite_mjcf(
             MJCFParser.from_xml_string(xml_string=weighed_document)
         )
-        self._apply_joint_positions(world=world, environment=environment)
+        RoboCasaJointPositions(environment=environment).copy_to_world(world=world)
         self._apply_kitchen_appliance_semantics(
             world=world, kitchen_appliances=environment.fixtures
         )
@@ -469,25 +472,6 @@ class RoboCasaDatasetLoader:
             if body is not None:
                 bodies[reference] = body
         return bodies
-
-    @staticmethod
-    def _apply_joint_positions(*, world: World, environment: Any) -> None:
-        """
-        Set every joint of ``world`` that the environment's simulation also has to the
-        position the simulation holds it at, such as that of a drawer the task opened.
-
-        :param world: The world the task scene was parsed into.
-        :param environment: The reset environment the scene was composed in.
-        """
-        model, data = environment.sim.model, environment.sim.data
-        joint_ids = {model.joint_id2name(joint): joint for joint in range(model.njnt)}
-        for connection in world.connections:
-            if not isinstance(connection, ActiveConnection1DOF):
-                continue
-            joint = joint_ids.get(connection.name.name)
-            if joint is None:
-                continue
-            connection.position = float(data.qpos[model.jnt_qposadr[joint]])
 
     @staticmethod
     def _available_task_names() -> list[str]:
@@ -842,7 +826,11 @@ class RoboCasaDatasetLoader:
 
         with world.modify_world():
             if annotation_class is not None:
-                annotation = annotation_class(root=body)
+                annotation = annotation_class(
+                    root=self._annotated_body(
+                        body=body, annotation_class=annotation_class
+                    )
+                )
             else:
                 annotation = NaturalLanguageWithTypeDescription(
                     root=body, description=category, type_description=category
@@ -851,6 +839,31 @@ class RoboCasaDatasetLoader:
             self._attach_sub_part_annotations(
                 world=world, parent_annotation=annotation, parent_body=body
             )
+
+    @staticmethod
+    def _annotated_body(
+        *, body: Body, annotation_class: type[SemanticAnnotation]
+    ) -> Body:
+        """
+        :param body: The root body of a RoboCasa fixture.
+        :param annotation_class: The annotation the fixture is given.
+        :return: The body the annotation is rooted at: for an annotation that moves on a
+            joint of its own, the first body below a fixed ``body`` that such a joint
+            moves, such as a drawer fixture's sliding box; ``body`` otherwise.
+        """
+        if not issubclass(annotation_class, HasMovableJoint) or isinstance(
+            body.parent_connection, ActiveConnection1DOF
+        ):
+            return body
+        moved_bodies = [
+            descendant
+            for descendant in body._world.compute_descendent_child_kinematic_structure_entities(
+                kinematic_structure_entity=body
+            )
+            if isinstance(descendant, Body)
+            and isinstance(descendant.parent_connection, ActiveConnection1DOF)
+        ]
+        return moved_bodies[0] if moved_bodies else body
 
     def _attach_sub_part_annotations(
         self, *, world: World, parent_annotation: SemanticAnnotation, parent_body: Body
