@@ -1,11 +1,11 @@
 schema_version: 1
 id: hsr-robocasa-experiments
 title: HSR RoboCasa experiments, one task at a time
-description: HSR RoboCasa365 experiments on the fork branch hsr-robocasa-integration (fork main
-  plus the draft pull requests they need; PR 39, never upstream). Each task has its own branch
-  from it and a draft pull request into it, merged once it works. Core changes are their own
-  draft pull requests into the fork's main, merged into the integration branch meanwhile. A
-  local FastAPI dashboard shows every task per robot, runs any implemented task on demand,
+description: HSR RoboCasa365 experiments on the fork branch hsr-robocasa-integration (fork
+  main plus the draft pull requests they need; PR 39, never upstream). Each task has its own
+  branch from it and a draft pull request into it, merged once it works. Core changes are
+  their own draft pull requests into the fork's main, merged into the integration branch meanwhile.
+  A local FastAPI dashboard shows every task per robot, runs any implemented task on demand,
   streams the simulation live and shows RoboCasa's own verdict.
 default_repository: sorinar329/cognitive_robot_abstract_machine
 tracking_issue: 38
@@ -34,8 +34,8 @@ tracks:
 - id: experiments
   name: Experiments
   wave: more-tasks
-  description: The further HSR RoboCasa tasks, each its own branch and draft pull request into
-    hsr-robocasa-integration.
+  description: The further HSR RoboCasa tasks, each its own branch and draft pull request
+    into hsr-robocasa-integration.
 - id: dashboard
   name: Dashboard
   wave: more-tasks
@@ -50,11 +50,11 @@ items:
   session: https://claude.ai/code/session_01Meb8t8PxqSfNswMKesfkJp
   depends_on: []
   status: in progress
-  notes: 'Fork-only; it never goes upstream, and PR PR 39 stays a permanent draft. It is the fork''s
-    main plus the draft PRs PR 46, PR 47, PR 48 and PR 50 (1717e25fe6 on 2026-12-10). Kept current by
-    merging main and the PRs again, never by rewriting. A PR leaves it once main has it. The
-    overview doc https://claude.ai/artifact/E5ZM5QFFGA8QmQSr4wXDJV lists every PR in it with
-    2-3 lines each and is updated on every merge.'
+  notes: Fork-only; it never goes upstream, and PR PR 39 stays a permanent draft. It is the
+    fork's main plus the draft PRs PR 46, PR 47, PR 48 and PR 50 (1717e25fe6 on 2026-12-10).
+    Kept current by merging main and the PRs again, never by rewriting. A PR leaves it once
+    main has it. The overview doc https://claude.ai/artifact/E5ZM5QFFGA8QmQSr4wXDJV lists
+    every PR in it with 2-3 lines each and is updated on every merge.
 - id: pick-place-counter-to-sink
   title: HSR PickPlaceCounterToSink
   branch: pick-place-counter-to-sink
@@ -85,10 +85,9 @@ items:
   session: https://claude.ai/code/session_01Meb8t8hZk8xAB2ZF2VEBU9
   depends_on: []
   status: deferred
-  notes: semantic_digital_twin robots. Closed unmerged on 2026-12-11 after both reviewers asked why it is needed;
-    nothing calls it; the experiments stand at a fixed clearance before the fixture and let Giskard solve
-    the arm. If a reach estimate is needed later, use RobotKinematicChain.approximate_length.
-
+  notes: semantic_digital_twin robots. Closed unmerged on 2026-12-11 after both reviewers
+    asked why it is needed; nothing calls it; the experiments stand at a fixed clearance before
+    the fixture and let Giskard solve the arm. If a reach estimate is needed later, use RobotKinematicChain.approximate_length.
 - id: mujoco-fixtures-skip-contacts-with-each-other
   title: Keep fixtures from colliding with each other in MuJoCo
   branch: mujoco-fixtures-skip-contacts-with-each-other
@@ -98,10 +97,9 @@ items:
   status: in progress
   recommended_model: sonnet
   kind: feature
-  notes: semantic_digital_twin multi_sim. Fixture geoms take ContactCategories.FIXTURE; a RoboCasa
-    physics step drops from 2.1 ms to 1.06 ms. Merged into the integration branch. Suggested
-    labels new-feature, api-break.
-
+  notes: semantic_digital_twin multi_sim. Fixture geoms take ContactCategories.FIXTURE; a
+    RoboCasa physics step drops from 2.1 ms to 1.06 ms. Merged into the integration branch.
+    Suggested labels new-feature, api-break.
 - id: mujoco-stepped-simulation-reads-back-once
   title: Copy a stepped simulation's state into the world once per step
   branch: mujoco-stepped-simulation-reads-back-once
@@ -112,10 +110,9 @@ items:
   recommended_model: sonnet
   kind: feature
   notes: semantic_digital_twin multi_sim. step_simulation copies the state once at its end
-    instead of after every physics step; with PR 46 an HSR run drops from about 67 s to 38 s.
-    Merged into the integration branch. Suggested label api-break (one world notification per
-    step).
-
+    instead of after every physics step; with PR 46 an HSR run drops from about 67 s to 38
+    s. Merged into the integration branch. Suggested label api-break (one world notification
+    per step).
 - id: hsr-robocasa-task-runner
   title: Runner for RoboCasa kitchen tasks performed by the HSR
   branch: hsr-robocasa-task-runner
@@ -125,11 +122,10 @@ items:
   status: in progress
   recommended_model: sonnet
   kind: feature
-  notes: experiments/hsr_robocasa/robocasa_task.py. Loads the task, lowers floor-standing fixtures
-    (to 90 % from PR 51 on; the 50 % kitchen is set aside), stands the HSR facing the counter, and judges a run
-    with RoboCasa's own _check_success through RoboCasaSuccessCondition. Merged into the integration
-    branch.
-
+  notes: experiments/hsr_robocasa/robocasa_task.py. Loads the task, lowers floor-standing
+    fixtures (to 90 % from PR 51 on; the 50 % kitchen is set aside), stands the HSR facing
+    the counter, and judges a run with RoboCasa's own _check_success through RoboCasaSuccessCondition.
+    Merged into the integration branch.
 - id: robocasa-task-catalogue
   title: Catalogue of RoboCasa365's tasks, robot capabilities and attempt statuses
   branch: robocasa-task-catalogue
@@ -139,39 +135,20 @@ items:
   status: in progress
   recommended_model: sonnet
   kind: feature
-  notes: 'experiments/robocasa_benchmark. All 365 tasks with required capabilities, judged by
-    logic and physical limits, not simulation. HSRRoboCasaRobot: no upper cabinets, 285 of 365
-    performable. task_attempts.json holds status, note and code_reviewed_by_human per robot and
-    task (committed 2b99dd9ff6, in the integration branch).'
-
-- id: open-drawer
-  title: HSR OpenDrawer
-  branch: open-drawer
-  track: experiments
-  pull_request_number: 51
-  session: https://claude.ai/code/session_01Meb8t5LV9SSd9d2RbnNpFx
-  depends_on:
-  - hsr-robocasa-task-runner
-  status: in progress
-  recommended_model: opus
-  kind: feature
-  notes: Own branch from hsr-robocasa-integration, draft PR into it. coraplex's opening action
-    on the drawer RoboCasa picks, 90 % kitchen (at 75 % RoboCasa finds no top drawer), judged by RoboCasaSuccessCondition. Set the
-    task's status in task_attempts.json. First drawer task, so it decides the standing pose
-    in front of a drawer and the handle grasp.
-
+  notes: 'experiments/robocasa_benchmark. All 365 tasks with required capabilities, judged
+    by logic and physical limits, not simulation. HSRRoboCasaRobot: no upper cabinets, 285
+    of 365 performable. task_attempts.json holds status, note and code_reviewed_by_human per
+    robot and task (committed 2b99dd9ff6, in the integration branch).'
 - id: close-drawer
   title: HSR CloseDrawer
   branch: close-drawer
   track: experiments
-  depends_on:
-  - open-drawer
+  depends_on: []
   status: not started
   recommended_model: sonnet
   kind: feature
   notes: Same pattern as open-drawer. What both need (standing in front of a drawer, the handle
     grasp) moves into the runner rather than being duplicated.
-
 - id: upper-cabinet-pick-place
   title: HSR PickPlaceCounterToCabinet and PickPlaceCabinetToCounter
   track: experiments
@@ -179,11 +156,10 @@ items:
   status: deferred
   recommended_model: opus
   kind: feature
-  notes: RoboCasa's wall cabinets hang at about 1.39 m, above the HSR's reach (about 1.34 m),
-    so the catalogue marks every cabinet task not performable for the HSR. Decided 2026-12-08
+  notes: RoboCasa's wall cabinets hang at about 1.39 m, above the HSR's reach (about 1.34
+    m), so the catalogue marks every cabinet task not performable for the HSR. Decided 2026-12-08
     to keep the real HSR and the lowered kitchen; lowering the wall cabinets with the counters
     is to be tried later.
-
 - id: task-registry-and-run-records
   title: Registry of runnable tasks and a record of every run
   track: dashboard
@@ -193,11 +169,10 @@ items:
   status: not started
   recommended_model: sonnet
   kind: feature
-  notes: In the runner (#47). A registry from RoboCasa task names to our task classes per robot;
-    a headless run entry point taking task, seed and kitchen height; one record per run (task,
-    robot, seed, verdict, duration, commit, video path) written to a results folder outside
-    the repo.
-
+  notes: In the runner (#47). A registry from RoboCasa task names to our task classes per
+    robot; a headless run entry point taking task, seed and kitchen height; one record per
+    run (task, robot, seed, verdict, duration, commit, video path) written to a results folder
+    outside the repo.
 - id: live-simulation-stream
   title: Stream the running simulation and save it as the run's video
   track: dashboard
@@ -206,11 +181,10 @@ items:
   status: not started
   recommended_model: opus
   kind: feature
-  notes: Render the stepped MuJoCo simulation off-screen (mujoco.Renderer via GLFW, about 3
-    ms per 640x480 frame measured) at about 30 frames per simulated second, publish the frames
-    for streaming and save them as the run's video; camera orbit and zoom set from outside.
-    A core part goes to semantic_digital_twin as its own PR into the fork's main.
-
+  notes: Render the stepped MuJoCo simulation off-screen (mujoco.Renderer via GLFW, about
+    3 ms per 640x480 frame measured) at about 30 frames per simulated second, publish the
+    frames for streaming and save them as the run's video; camera orbit and zoom set from
+    outside. A core part goes to semantic_digital_twin as its own PR into the fork's main.
 - id: robocasa-dashboard
   title: Local dashboard that runs RoboCasa tasks on demand
   track: dashboard
@@ -221,7 +195,8 @@ items:
   recommended_model: opus
   kind: feature
   notes: experiments, FastAPI plus a plain HTML page (the user's choice; new dependency approved).
-    Robots x tasks table from the catalogue with status, note, code review and filters; a Run
-    button per implemented task (seed, kitchen height) starting one headless run at a time
-    with live log and live view with mouse camera control; per run RoboCasa's verdict, duration
-    and video; a status set from a run writes task_attempts.json.
+    Robots x tasks table from the catalogue with status, note, code review and filters; a
+    Run button per implemented task (seed, kitchen height) starting one headless run at a
+    time with live log and live view with mouse camera control; per run RoboCasa's verdict,
+    duration and video; a status set from a run writes task_attempts.json.
+landed_item_count: 1
