@@ -55,25 +55,10 @@ items:
     Kept current by merging main and the PRs again, never by rewriting. A PR leaves it once
     main has it. The overview doc https://claude.ai/artifact/E5ZM5QFFGA8QmQSr4wXDJV lists
     every PR in it with 2-3 lines each and is updated on every merge.
-- id: pick-place-counter-to-sink
-  title: HSR PickPlaceCounterToSink
-  branch: pick-place-counter-to-sink
-  track: first-experiment
-  pull_request_number: 49
-  depends_on:
-  - hsr-robocasa-task-runner
-  status: in progress
-  recommended_model: sonnet
-  kind: feature
-  notes: 'Draft PR into hsr-robocasa-integration. Human-accepted by watching on 2026-12-09;
-    code not yet reviewed by the user. Merge into the integration branch once reviewed, and
-    set code_reviewed_by_human. Known failures: seed 0 crashes in RViz on an unevenly scaled
-    mesh; some scenes pick an object wider than the gripper opens.'
 - id: pick-place-sink-to-counter
   title: HSR PickPlaceSinkToCounter
   track: experiments
-  depends_on:
-  - pick-place-counter-to-sink
+  depends_on: []
   status: not started
   notes: Own branch from hsr-robocasa-integration, draft PR into it.
 - id: hsr-arm-reach
@@ -160,52 +145,4 @@ items:
     m), so the catalogue marks every cabinet task not performable for the HSR. Decided 2026-12-08
     to keep the real HSR and the lowered kitchen; lowering the wall cabinets with the counters
     is to be tried later.
-- id: task-registry-and-run-records
-  title: Registry of runnable tasks and a record of every run
-  track: dashboard
-  branch: task-registry-and-run-records
-  pull_request_number: 53
-  session: https://claude.ai/code/session_01Meb8t5LV9SSd9d2RbnNpFx
-  depends_on:
-  - hsr-robocasa-task-runner
-  - robocasa-task-catalogue
-  status: in progress
-  recommended_model: sonnet
-  kind: feature
-  notes: In the runner (#47). A registry from RoboCasa task names to our task classes per
-    robot; a headless run entry point taking task, seed and kitchen height; one record per
-    run (task, robot, seed, verdict, duration, commit, video path) written to a results folder
-    outside the repo.
-- id: live-simulation-stream
-  title: Stream the running simulation and save it as the run's video
-  track: dashboard
-  branch: live-simulation-stream
-  pull_request_number: 54
-  session: https://claude.ai/code/session_01Meb8t5LV9SSd9d2RbnNpFx
-  depends_on:
-  - task-registry-and-run-records
-  status: in progress
-  recommended_model: opus
-  kind: feature
-  notes: Render the stepped MuJoCo simulation off-screen (mujoco.Renderer via GLFW, about
-    3 ms per 640x480 frame measured) at about 30 frames per simulated second, publish the
-    frames for streaming and save them as the run's video; camera orbit and zoom set from
-    outside. A core part goes to semantic_digital_twin as its own PR into the fork's main.
-- id: robocasa-dashboard
-  title: Local dashboard that runs RoboCasa tasks on demand
-  track: dashboard
-  branch: robocasa-dashboard
-  pull_request_number: 55
-  session: https://claude.ai/code/session_01Meb8t5LV9SSd9d2RbnNpFx
-  depends_on:
-  - live-simulation-stream
-  - task-registry-and-run-records
-  status: in progress
-  recommended_model: opus
-  kind: feature
-  notes: experiments, FastAPI plus a plain HTML page (the user's choice; new dependency approved).
-    Robots x tasks table from the catalogue with status, note, code review and filters; a
-    Run button per implemented task (seed, kitchen height) starting one headless run at a
-    time with live log and live view with mouse camera control; per run RoboCasa's verdict,
-    duration and video; a status set from a run writes task_attempts.json.
-landed_item_count: 1
+landed_item_count: 5
