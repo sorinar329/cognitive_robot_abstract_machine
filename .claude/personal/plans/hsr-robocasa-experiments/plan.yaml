@@ -179,9 +179,12 @@ items:
 - id: live-simulation-stream
   title: Stream the running simulation and save it as the run's video
   track: dashboard
+  branch: live-simulation-stream
+  pull_request_number: 54
+  session: https://claude.ai/code/session_01Meb8t5LV9SSd9d2RbnNpFx
   depends_on:
   - task-registry-and-run-records
-  status: not started
+  status: in progress
   recommended_model: opus
   kind: feature
   notes: Render the stepped MuJoCo simulation off-screen (mujoco.Renderer via GLFW, about

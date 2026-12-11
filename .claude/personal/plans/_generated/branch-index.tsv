@@ -7,6 +7,7 @@ hsr-robocasa-task-runner	hsr-robocasa-experiments
 robocasa-task-catalogue	hsr-robocasa-experiments
 close-drawer	hsr-robocasa-experiments
 task-registry-and-run-records	hsr-robocasa-experiments
+live-simulation-stream	hsr-robocasa-experiments
 wind-turbine-annotation	offshore-wind-farm-demo
 offshore-wind-farm-world	offshore-wind-farm-demo
 wind-farm-simulation	offshore-wind-farm-demo
