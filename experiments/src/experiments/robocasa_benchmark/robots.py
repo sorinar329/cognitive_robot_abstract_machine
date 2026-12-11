@@ -51,4 +51,8 @@ class HSRRoboCasaRobot(RoboCasaRobot):
 
     @classproperty
     def floor_standing_height_factor(cls) -> float:
-        return 0.75
+        """
+        The lowest factor at which RoboCasa still finds a top drawer, between 0.7 m and
+        0.9 m high, in the kitchen layouts the HSR has run in.
+        """
+        return 0.9
