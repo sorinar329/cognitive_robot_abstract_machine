@@ -30,3 +30,33 @@ class MissingCapabilityLabelError(DataclassException):
             f"Add {self.task_or_subtask_name!r} with the capabilities it requires to "
             "capability_labels.json."
         )
+
+
+# %% attempts
+
+
+@dataclass(kw_only=True)
+class MissingTaskAttemptError(DataclassException):
+    """
+    Raised when the attempts of a robot record nothing for a task.
+    """
+
+    robot_name: str
+    """
+    The name of the robot's class.
+    """
+
+    task_name: str
+    """
+    The name of the task.
+    """
+
+    def error_message(self) -> str:
+        return f"task_attempts.json records nothing for {self.robot_name} and {self.task_name!r}."
+
+    def suggest_correction(self) -> str:
+        return (
+            f"Add {self.task_name!r} under {self.robot_name} in task_attempts.json, with "
+            "the status not_tried_yet, or not_performable if the robot lacks a "
+            "capability the task requires."
+        )

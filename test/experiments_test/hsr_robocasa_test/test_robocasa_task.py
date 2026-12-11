@@ -104,15 +104,17 @@ def world(task) -> World:
     return task.build_simulated_world()
 
 
-def test_the_hsr_stands_its_counter_clearance_before_the_counter(task, world):
+def test_the_hsr_stands_its_base_clearance_before_the_fixture_it_faces(task, world):
     robot = task.robot_in(world=world)
 
-    counter_front = task.extent_along_heading(body=task.counter, world=world).nearest
+    fixture_front = task.extent_along_heading(
+        body=task.faced_fixture, world=world
+    ).nearest
     base_front = task.extent_along_heading(
         body=robot.mobile_base.root, world=world
     ).farthest
 
-    assert counter_front - base_front == pytest.approx(task.counter_clearance, abs=1e-3)
+    assert fixture_front - base_front == pytest.approx(task.base_clearance, abs=1e-3)
 
 
 def test_the_hsr_faces_the_way_robocasa_faces_its_robot(task, world):
