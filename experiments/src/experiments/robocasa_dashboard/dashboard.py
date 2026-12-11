@@ -39,6 +39,7 @@ from experiments.robocasa_benchmark.task_attempts import (
 )
 from experiments.robocasa_dashboard.exceptions import (
     MissingRunFileError,
+    RunNotWaitingError,
     UnknownRunError,
 )
 from experiments.robocasa_dashboard.run_queue import (
@@ -85,6 +86,11 @@ class Route(StrEnum):
     RUNS = "/api/runs"
     """
     Every :class:`RunSummary`, and where a viewer asks for a run.
+    """
+
+    RUN = "/api/runs/{run_id}"
+    """
+    A run, which a viewer may cancel while it waits.
     """
 
     RUN_LOG = "/api/runs/{run_id}/log"
@@ -217,6 +223,11 @@ class RunSummary:
     Whether the run has rendered a video.
     """
 
+    runs_ahead: int | None = None
+    """
+    How many runs the queue performs before this one, or ``None`` if it does not wait.
+    """
+
     exit_code: int | None = None
     """
     The exit code of the run's process, or ``None`` if this session did not start it or
@@ -321,6 +332,7 @@ class Dashboard:
             run
             for run in reversed(self.run_queue.runs)
             if run.folder.run_id not in recorded_run_ids
+            and run.state != QueueState.CANCELLED
         ]
         return [
             *(self.summary_of_queued_run(run=run) for run in not_recording),
@@ -344,6 +356,11 @@ class Dashboard:
             duration_seconds=None,
             has_video=False,
             exit_code=run.exit_code,
+            runs_ahead=(
+                self.run_queue.runs_ahead(run=run)
+                if run.state == QueueState.WAITING
+                else None
+            ),
         )
 
     def summary_of_recorded_run(self, *, folder: RunFolder) -> RunSummary:
@@ -436,6 +453,7 @@ class Dashboard:
         application.add_exception_handler(MissingRunFileError, answer_not_found)
         application.add_exception_handler(MissingTaskAttemptError, answer_not_found)
         application.add_exception_handler(UnknownRunnableTaskError, answer_not_found)
+        application.add_exception_handler(RunNotWaitingError, answer_conflict)
 
         @application.get(Route.PAGE)
         def page() -> FileResponse:
@@ -454,6 +472,10 @@ class Dashboard:
         @application.get(Route.RUNS)
         def runs() -> list[RunSummary]:
             return self.run_summaries()
+
+        @application.delete(Route.RUN)
+        def cancel(run_id: str) -> None:
+            self.run_queue.cancel(run_id=run_id)
 
         @application.post(Route.RUNS)
         def submit(request: RunRequest) -> RunSummary:
@@ -502,4 +524,18 @@ def answer_not_found(request: Request, exception: Exception) -> JSONResponse:
     """
     return JSONResponse(
         status_code=HTTPStatus.NOT_FOUND, content={"detail": str(exception)}
+    )
+
+
+def answer_conflict(request: Request, exception: Exception) -> JSONResponse:
+    """
+    Answer a request the state of a run does not allow, such as cancelling a run that
+    has started.
+
+    :param request: The request.
+    :param exception: Why the run's state does not allow it.
+    :return: A response with status 409 and the exception's message.
+    """
+    return JSONResponse(
+        status_code=HTTPStatus.CONFLICT, content={"detail": str(exception)}
     )

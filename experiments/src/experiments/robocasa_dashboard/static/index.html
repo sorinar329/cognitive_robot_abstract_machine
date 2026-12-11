@@ -91,6 +91,7 @@
       <div class="panel" id="run-panel" hidden>
         <h3 id="run-title"></h3>
         <div class="row muted" id="run-facts"></div>
+        <div class="row" id="run-waiting" hidden><span id="run-waiting-text"></span><button class="plain" id="run-cancel">Cancel</button></div>
         <img id="view" alt="live view" draggable="false">
         <div class="muted">Drag to turn the camera, scroll to zoom. The view follows the robot.</div>
         <video id="run-video" controls hidden></video>
@@ -197,7 +198,7 @@ async function loadRuns() {
     <tr class="task ${selectedRun === run.run_id ? "selected" : ""}" data-run="${escape(run.run_id)}">
       <td>${escape(run.started_at ? run.started_at.replace("T", " ").slice(0, 19) : "")}</td>
       <td>${escape(run.request.task_name)}</td><td>${run.request.seed}</td>
-      <td>${escape(run.request.floor_standing_height_factor ?? "")}</td><td>${run.queue_state}</td>
+      <td>${escape(run.request.floor_standing_height_factor ?? "")}</td><td>${run.queue_state}${run.runs_ahead === null ? "" : ` (${run.runs_ahead} ahead)`}</td>
       <td class="outcome ${escape(run.outcome)}">${escape(run.outcome ?? "")}</td>
       <td>${run.duration_seconds === null ? "" : run.duration_seconds.toFixed(1) + " s"}</td>
     </tr>`).join("");
@@ -223,10 +224,19 @@ async function showRun() {
   $("run-facts").textContent = `${run.queue_state}` + (run.outcome ? `, ${run.outcome}` : "")
     + (run.duration_seconds === null ? "" : `, ${run.duration_seconds.toFixed(1)} s`)
     + (run.exit_code === null ? "" : `, exit code ${run.exit_code}`) + `, ${run.run_id}`;
+  const isWaiting = run.queue_state === "waiting";
+  $("run-waiting").hidden = !isWaiting;
+  if (isWaiting) {
+    $("run-waiting-text").textContent = run.runs_ahead === 0
+      ? "Waiting to start."
+      : `Waiting in the queue: ${run.runs_ahead} run${run.runs_ahead === 1 ? "" : "s"} ahead, performed one at a time.`;
+    $("run-log").textContent = "";
+    return;
+  }
   const log = await fetch(`/api/runs/${encodeURIComponent(run.run_id)}/log`);
   const logView = $("run-log");
   const atEnd = logView.scrollTop + logView.clientHeight >= logView.scrollHeight - 4;
-  logView.textContent = log.ok ? await log.text() : "no log: the run was not started from this dashboard, or has not started yet";
+  logView.textContent = log.ok ? await log.text() : "no log: the run was not started from this dashboard";
   if (atEnd) logView.scrollTop = logView.scrollHeight;
   if (run.queue_state === "ended" && run.has_video && $("run-video").hidden) {
     $("run-video").src = `/api/runs/${encodeURIComponent(run.run_id)}/video`;
@@ -264,6 +274,13 @@ $("runs").addEventListener("click", event => { const row = event.target.closest(
 ["robot-filter", "name-filter", "status-filter", "kind-filter", "capability-filter", "runnable-filter"].forEach(id => $(id).addEventListener("input", showTasks));
 $("attempt-save").addEventListener("click", saveAttempt);
 $("run-start").addEventListener("click", startRun);
+$("run-cancel").addEventListener("click", async () => {
+  await fetch(`/api/runs/${encodeURIComponent(selectedRun)}`, {method: "DELETE"});
+  selectedRun = null;
+  $("run-panel").hidden = true;
+  $("view").removeAttribute("src");
+  loadRuns();
+});
 
 loadTasks();
 loadRuns();
