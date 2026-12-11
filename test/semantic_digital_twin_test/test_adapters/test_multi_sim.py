@@ -10,6 +10,7 @@ from datetime import timedelta
 import threading
 import time
 from dataclasses import dataclass
+from enum import StrEnum
 
 import mujoco
 import pytest
@@ -23,6 +24,7 @@ from semantic_digital_twin.adapters.urdf import URDFParser
 from semantic_digital_twin.datastructures.prefixed_name import PrefixedName
 from semantic_digital_twin.exceptions import ParsingError, SimulationNotStartedError
 from semantic_digital_twin.robots.hsrb import HSRB
+from semantic_digital_twin.robots.minimal_robot import MinimalRobot
 from semantic_digital_twin.robots.tracy import Tracy
 from krrood_spatial_math.spatial_types import (
     HomogeneousTransformationMatrix3Dimensional,
@@ -1483,6 +1485,159 @@ def test_thicken_if_near_planar_regenerates_instead_of_reusing_a_stale_file(tmp_
     # A correctly thickened quad has its 4 corners duplicated (front/back), not the
     # stale triangle's 3.
     assert len(trimesh.load(thickened_path, force="mesh").vertices) == 8
+
+
+# %% fixtures
+
+
+class SceneWithFixturesPart(StrEnum):
+    """
+    The bodies of :func:`_scene_with_fixtures`.
+    """
+
+    CABINET = "cabinet"
+    DRAWER = "drawer"
+    CUP = "cup"
+    ARM = "arm"
+    HELD_CUP = "held_cup"
+
+
+def _scene_with_fixtures() -> World:
+    """
+    A cabinet with a drawer sliding out of it and a cup lying free across the drawer's
+    end, and a robot's arm, turning in place, that reaches into the cabinet and holds a
+    second cup into it.
+
+    Every body overlaps the cabinet, except the free cup, which overlaps the drawer.
+    """
+    world = World()
+    with world.modify_world():
+        root = Body(name=PrefixedName(name="root"))
+        world.add_body(body=root)
+        cabinet, drawer, cup, arm, held_cup = (
+            Body(name=PrefixedName(name=part)) for part in SceneWithFixturesPart
+        )
+        for body, size, x in (
+            (cabinet, 1.0, 0.0),
+            (drawer, 0.4, 0.0),
+            (cup, 0.2, 0.75),
+            (arm, 0.4, 0.0),
+            (held_cup, 0.2, 0.0),
+        ):
+            body.collision = ShapeCollection(
+                shapes=[
+                    Box(
+                        scale=Scale(x=size, y=size, z=size),
+                        origin=HomogeneousTransformationMatrix3Dimensional.from_xyz_rpy(
+                            x=x, reference_frame=body
+                        ),
+                    )
+                ],
+                reference_frame=body,
+            )
+        for body in (cabinet, drawer, cup, arm):
+            world.add_body(body=body)
+        world.add_connection(connection=FixedConnection(parent=root, child=cabinet))
+        world.add_connection(
+            connection=ScrewAxisConnection.create_with_dofs(
+                world=world,
+                parent=root,
+                child=drawer,
+                parent_T_connection_expression=HomogeneousTransformationMatrix3Dimensional.from_xyz_rpy(
+                    x=0.5
+                ),
+                screw_axis=ScrewAxisConnection.create_prismatic_screw_axis(
+                    axis=Vector3Dimensional.X()
+                ),
+            )
+        )
+        world.add_connection(
+            connection=Connection6DoF.create_with_dofs(
+                world=world, parent=root, child=cup
+            )
+        )
+        world.add_connection(
+            connection=ScrewAxisConnection.create_with_dofs(
+                world=world,
+                parent=root,
+                child=arm,
+                parent_T_connection_expression=HomogeneousTransformationMatrix3Dimensional.from_xyz_rpy(
+                    y=0.5
+                ),
+                screw_axis=ScrewAxisConnection.create_revolute_screw_axis(
+                    axis=Vector3Dimensional.Z()
+                ),
+            )
+        )
+    MinimalRobot.from_branch_in_world(branch_root=arm)
+    with world.modify_world():
+        world.add_body(body=held_cup)
+        world.add_connection(
+            connection=FixedConnection(
+                parent=arm,
+                child=held_cup,
+                parent_T_connection_expression=HomogeneousTransformationMatrix3Dimensional.from_xyz_rpy(
+                    y=-1.0
+                ),
+            )
+        )
+    return world
+
+
+def _touching_parts(*, world: World, tmp_path) -> set[frozenset[str]]:
+    """
+    :return: The pairs of bodies, by name, that touch once ``world`` is built in
+        MuJoCo, before any step.
+    """
+    builder = MujocoBuilder()
+    builder.build_world(world=world, file_path=str(tmp_path / "scene.xml"))
+    model = builder.spec.compile()
+    data = mujoco.MjData(model)
+    mujoco.mj_forward(model, data)
+    return {
+        frozenset(
+            (
+                model.body(model.geom_bodyid[contact.geom1]).name,
+                model.body(model.geom_bodyid[contact.geom2]).name,
+            )
+        )
+        for contact in data.contact[: data.ncon]
+    }
+
+
+def test_fixtures_never_collide_with_each_other(tmp_path):
+    touching = _touching_parts(world=_scene_with_fixtures(), tmp_path=tmp_path)
+
+    assert (
+        frozenset((SceneWithFixturesPart.CABINET, SceneWithFixturesPart.DRAWER))
+        not in touching
+    )
+
+
+def test_a_free_body_still_collides_with_a_fixture(tmp_path):
+    touching = _touching_parts(world=_scene_with_fixtures(), tmp_path=tmp_path)
+
+    assert (
+        frozenset((SceneWithFixturesPart.CUP, SceneWithFixturesPart.DRAWER)) in touching
+    )
+
+
+def test_a_robot_still_collides_with_a_fixture(tmp_path):
+    touching = _touching_parts(world=_scene_with_fixtures(), tmp_path=tmp_path)
+
+    assert (
+        frozenset((SceneWithFixturesPart.ARM, SceneWithFixturesPart.CABINET))
+        in touching
+    )
+
+
+def test_what_a_robot_holds_still_collides_with_a_fixture(tmp_path):
+    touching = _touching_parts(world=_scene_with_fixtures(), tmp_path=tmp_path)
+
+    assert (
+        frozenset((SceneWithFixturesPart.HELD_CUP, SceneWithFixturesPart.CABINET))
+        in touching
+    )
 
 
 # %% meshes sharing a file name
