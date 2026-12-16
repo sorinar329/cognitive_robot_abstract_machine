@@ -514,6 +514,31 @@ def test_a_base_too_weak_to_move_does_not_report_the_pose_it_was_commanded_to(pr
     assert odometry_x == pytest.approx(0.0, abs=0.01)
 
 
+@pytest.mark.skipif(
+    not runs_in_continuous_integration(), reason="MuJoCo tests only run in CI"
+)
+def test_a_base_too_weak_to_move_stays_where_it_stands_when_not_commanded(pr2):
+    """
+    A base whose servos cannot push it stays where it stands while nothing commands it:
+    nothing inside the robot pushes it, as a gripper joint shaking in the physics would.
+    """
+    world = pr2._world
+    drive = pr2.drive
+    for actuator in world.actuators:
+        if set(actuator.dofs) & {drive.x_velocity, drive.y_velocity}:
+            actuator.gains = replace(actuator.gains, torque_limit=1e-6)
+
+    simulation = MujocoSim(world=world, headless=True)
+    simulation.start_stepped_simulation()
+    try:
+        simulation.step_simulation(duration=timedelta(seconds=3))
+        position = _simulated_base_pose(simulation, pr2)[:2]
+    finally:
+        simulation.stop_simulation()
+
+    assert position == pytest.approx((0.0, 0.0), abs=0.002)
+
+
 # %% localization: the odom is not where the world's root is
 
 

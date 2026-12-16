@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 from abc import ABC, abstractmethod
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from importlib.resources import files
 from pathlib import Path
@@ -397,6 +397,26 @@ class PR2Gripper(
 
     def action_topic_serving(self, *, state_type: JointStateType | None) -> str:
         return self.gripper_action_name
+
+    @classproperty
+    def gap_joint_armature(cls) -> float:
+        """
+        The mass, in kg, a physical simulation adds to the joint whose position is the gap
+        between the fingertips: the joint moves a frame without mass, which the physics
+        integrates stably only with it.
+        """
+        return 0.01
+
+    def _setup_servos(self) -> None:
+        """
+        Like :meth:`ServoedRobotPart._setup_servos`, and gives the joint of
+        :attr:`gap_connection` the :attr:`gap_joint_armature`.
+        """
+        super()._setup_servos()
+        gap_connection = self.gap_connection
+        gap_connection.dynamics = replace(
+            gap_connection.dynamics, armature=self.gap_joint_armature
+        )
 
     @property
     def drive_of_each_joint(self) -> dict[str, JointDrive]:
