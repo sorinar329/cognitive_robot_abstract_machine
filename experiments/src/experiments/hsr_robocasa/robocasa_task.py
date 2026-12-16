@@ -17,6 +17,8 @@ import numpy as np
 from coraplex.demonstrations import RobotDemonstration
 from coraplex.plans.context_extensions import RobotAccess
 from coraplex.plans.executors import PhysicallySimulatedPlanExecutor, PlanExecutor
+from coraplex.plans.plan_transformation import PlanTransformation
+from coraplex.robot_plans.plan_transformations import LetContactCarryTheBodies
 from cramph.context import ContextExtension
 from krrood.patterns.classproperty import classproperty
 from krrood_spatial_math.spatial_types import (
@@ -117,6 +119,14 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
     ros_node_name: str = "hsr_robocasa"
 
     executor_type: type[PlanExecutor] = PhysicallySimulatedPlanExecutor
+
+    plan_adaptations: list[PlanTransformation] | None = field(
+        default_factory=lambda: [LetContactCarryTheBodies()]
+    )
+    """
+    Like :attr:`RobotDemonstration.plan_adaptations`, but without the grasp watch: it reads
+    the gap between the HSR's spring fingertips too narrow and stops grasps that hold.
+    """
 
     layout: LayoutType = LayoutType.LAYOUT001
     """

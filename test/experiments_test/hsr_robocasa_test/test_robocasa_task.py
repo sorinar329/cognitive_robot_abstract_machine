@@ -18,6 +18,7 @@ with robocasa_version_assertions_relaxed():
     pytest.importorskip("robocasa", reason="robocasa is not installed")
 
 from coraplex.plans.context_extensions import RobotAccess
+from coraplex.robot_plans.plan_transformations import WatchThatTheGraspHoldsItsObject
 from coraplex.robot_plans.actions.core.robot_body import ParkArmsAction
 from cramph.context import StatechartContext
 from cramph.statechart import Statechart
@@ -54,6 +55,22 @@ class TaskThatOnlyParksTheArm(HSRRoboCasaTask):
         statechart = Statechart(context=context)
         statechart.add_node(node=ParkArmsAction(arms=robot.all_arms))
         return statechart
+
+
+# %% how the plans are adapted to physics
+
+
+def test_the_hsr_tasks_do_not_watch_their_grasps():
+    """
+    The grasp watch reads the gap between the HSR's spring fingertips too narrow, so the
+    HSR's tasks leave it out of the plan adaptations.
+    """
+    task = TaskThatOnlyParksTheArm()
+
+    assert not any(
+        isinstance(adaptation, WatchThatTheGraspHoldsItsObject)
+        for adaptation in task.plan_adaptations
+    )
 
 
 # %% the lowered kitchen
