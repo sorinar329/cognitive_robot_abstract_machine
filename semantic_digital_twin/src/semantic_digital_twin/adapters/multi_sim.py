@@ -2058,6 +2058,15 @@ class MujocoSingleJoint(MujocoConnectionJoints[ConnectionType]):
     named after the connection.
     """
 
+    @classproperty
+    def mimic_time_constant(cls) -> timedelta:
+        """
+        How fast the equality tying a mimic joint to the joint it follows pulls it back
+        when a load moves it off: two steps of the default step size, the fastest MuJoCo
+        resolves a constraint stably, so the joint stands where the world holds it.
+        """
+        return timedelta(milliseconds=2)
+
     def build(self, *, builder: MujocoBuilder) -> None:
         joint_props = MujocoJointConverter.convert(entity=self.connection)
         joint_name = self.element_names.element_name(entity=self.connection)
@@ -2073,6 +2082,10 @@ class MujocoSingleJoint(MujocoConnectionJoints[ConnectionType]):
             data = numpy.array(equality.data)
             data[: len(coefficients)] = coefficients
             equality.data = data
+            equality.solref = [
+                self.mimic_time_constant.total_seconds(),
+                equality.solref[1],
+            ]
         mujoco_joint = self.connection.get_simulator_property_of_type(
             property_type=MujocoJoint
         )

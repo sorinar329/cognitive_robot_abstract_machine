@@ -337,6 +337,59 @@ def _blocked_servoed_pendulum_world() -> PendulumWorld:
     return pendulum
 
 
+def _pendulum_world_with_its_mirrored_arm_blocked() -> PendulumWorld:
+    """
+    :return: A servoed pendulum with a post fixed in the way of its mirrored arm, which
+        stops the mirrored arm, and through it the hinge, when the hinge turns towards
+        positive angles.
+    """
+    pendulum = _servoed_pendulum_world()
+    world = pendulum.world
+    base = pendulum.hinge.parent
+    with world.modify_world():
+        post = Body(name=PrefixedName(name="post"))
+        post.collision = ShapeCollection(
+            shapes=[Box(scale=Scale(x=0.02, y=0.02, z=0.04))], reference_frame=post
+        )
+        world.add_connection(
+            connection=FixedConnection(
+                parent=base,
+                child=post,
+                parent_T_connection_expression=HomogeneousTransformationMatrix3Dimensional.from_xyz_rpy(
+                    x=0.15, y=-0.06, z=0.1, reference_frame=base
+                ),
+            )
+        )
+    return pendulum
+
+
+@pytest.mark.skipif(
+    not runs_in_continuous_integration(), reason="MuJoCo tests only run in CI"
+)
+def test_a_blocked_mirrored_joint_stays_where_the_degree_of_freedom_puts_it():
+    """
+    The servo pushes the hinge on while the post blocks the mirrored arm sharing its
+    degree of freedom; the mirrored joint stays where the degree of freedom puts it, as
+    the world, which reads only the degree of freedom back, holds it.
+    """
+    pendulum = _pendulum_world_with_its_mirrored_arm_blocked()
+    world = pendulum.world
+
+    simulation = MujocoSim(world=world, headless=True)
+    simulation.start_stepped_simulation()
+    try:
+        world.state[pendulum.hinge.raw_dof.id].position = 0.5
+        world.notify_state_change()
+        simulation.step_simulation(duration=timedelta(seconds=2))
+        mirrored = simulation.simulator.get_joint_value(
+            joint_name="mirrored_hinge"
+        ).result
+    finally:
+        simulation.stop_simulation()
+
+    assert mirrored == pytest.approx(pendulum.mirrored_hinge.position, abs=0.005)
+
+
 @pytest.mark.skipif(
     not runs_in_continuous_integration(), reason="MuJoCo tests only run in CI"
 )
