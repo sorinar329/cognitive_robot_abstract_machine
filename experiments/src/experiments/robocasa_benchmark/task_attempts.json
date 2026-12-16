@@ -33,7 +33,8 @@
    "code_reviewed_by_human": false
   },
   "AdjustWaterTemperature": {
-   "status": "not_tried_yet",
+   "status": "failed",
+   "note": "Out of the HSR's reach (2026-12-11): the sink's handle stands 0.71-0.75 m ahead of the base centre where the HSR can stand, and the arm reaches 0.63 m.",
    "code_reviewed_by_human": false
   },
   "AfterwashSorting": {
@@ -1380,7 +1381,8 @@
    "code_reviewed_by_human": false
   },
   "TurnOffSinkFaucet": {
-   "status": "not_tried_yet",
+   "status": "failed",
+   "note": "Out of the HSR's reach (2026-12-11): the sink's handle stands 0.71-0.75 m ahead of the base centre where the HSR can stand, and the arm reaches 0.63 m.",
    "code_reviewed_by_human": false
   },
   "TurnOffStove": {
@@ -1400,7 +1402,8 @@
    "code_reviewed_by_human": false
   },
   "TurnOnSinkFaucet": {
-   "status": "not_tried_yet",
+   "status": "failed",
+   "note": "Out of the HSR's reach (2026-12-11): the sink's handle stands 0.71-0.75 m ahead of the base centre where the HSR can stand, and the arm reaches 0.63 m.",
    "code_reviewed_by_human": false
   },
   "TurnOnStove": {
@@ -1408,7 +1411,8 @@
    "code_reviewed_by_human": false
   },
   "TurnOnToaster": {
-   "status": "not_tried_yet",
+   "status": "claude_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check in the 90 % kitchen (2026-12-16), in 19-21 s headless: the closed fingers push the lever's tab to the end of its slide. Not yet watched; code not yet reviewed.",
    "code_reviewed_by_human": false
   },
   "TurnOnToasterOven": {
@@ -1416,7 +1420,8 @@
    "code_reviewed_by_human": false
   },
   "TurnSinkSpout": {
-   "status": "not_tried_yet",
+   "status": "failed",
+   "note": "Out of the HSR's reach (2026-12-11): the sink's handle stands 0.71-0.75 m ahead of the base centre where the HSR can stand, and the arm reaches 0.63 m.",
    "code_reviewed_by_human": false
   },
   "UtensilShuffle": {

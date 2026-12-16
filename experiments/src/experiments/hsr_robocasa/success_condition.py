@@ -30,7 +30,8 @@ class RoboCasaSuccessCondition:
     was loaded into.
 
     The environment's robot stands in for the world's robot only by the position of its
-    hand.
+    hand. RoboCasa's fixtures update their state from that of the world, as after each
+    of RoboCasa's own steps, so a toaster whose lever is down counts as on.
     """
 
     environment: Any
@@ -51,6 +52,7 @@ class RoboCasaSuccessCondition:
         self.copy_object_poses(world=world)
         self.move_hand_to(position=hand.global_pose.to_np()[:3, 3])
         self.environment.sim.forward()
+        self.environment.update_state()
         return bool(self.environment._check_success())
 
     def copy_object_poses(self, *, world: World) -> None:

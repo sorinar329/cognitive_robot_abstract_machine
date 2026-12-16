@@ -118,6 +118,38 @@ def counter_to_sink() -> ComposedTask:
     )
 
 
+@pytest.fixture
+def toaster_with_bread() -> ComposedTask:
+    """
+    A TurnOnToaster scene: a slice of bread in the toaster, its lever up.
+    """
+    from robocasa.models.scenes.scene_registry import LayoutType, StyleType
+
+    loader = RoboCasaDatasetLoader()
+    if not loader.directory.exists():
+        pytest.skip("RoboCasa assets not downloaded.")
+    environment = loader.build_task_environment(
+        task_name="TurnOnToaster",
+        layout_id=LayoutType.LAYOUT001,
+        style_id=StyleType.STYLE001,
+        seed=0,
+    )
+    return ComposedTask(
+        environment=environment,
+        task=loader.load_task_from_environment(environment=environment),
+    )
+
+
+def push_the_toaster_lever_down(toaster_with_bread: ComposedTask) -> None:
+    """
+    Slide every lever of the toaster to the end of its travel, in the world.
+    """
+    prefix = toaster_with_bread.environment.toaster.naming_prefix
+    for connection in toaster_with_bread.task.world.connections:
+        if connection.name.name.startswith(prefix) and "lever" in connection.name.name:
+            connection.position = connection.dof.limits.upper.position
+
+
 # %% the condition
 
 
@@ -139,3 +171,15 @@ def test_an_object_in_the_sink_with_the_hand_at_it_does_not_meet_the_condition(
     counter_to_sink.move_object_into_the_sink()
 
     assert not counter_to_sink.is_met(hand=counter_to_sink.placed_object)
+
+
+def test_a_toaster_lever_pushed_to_the_end_of_its_slide_meets_the_condition(
+    toaster_with_bread,
+):
+    push_the_toaster_lever_down(toaster_with_bread)
+
+    assert toaster_with_bread.is_met(hand=toaster_with_bread.task.world.root)
+
+
+def test_a_toaster_lever_left_up_does_not_meet_the_condition(toaster_with_bread):
+    assert not toaster_with_bread.is_met(hand=toaster_with_bread.task.world.root)
