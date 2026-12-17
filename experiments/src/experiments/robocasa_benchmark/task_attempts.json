@@ -1390,8 +1390,8 @@
    "code_reviewed_by_human": false
   },
   "TurnOnBlender": {
-   "status": "claude_accepted",
-   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check in the 90 % kitchen (2026-12-16), replayed over the whole run: the front of the closed fingers presses the power button and draws back, which releases it; the lid stays on. Not yet watched; code not yet reviewed.",
+   "status": "human_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check, replayed over the whole run; the gap between the closed fingertips presses the power button and drawing back releases it; the lid stays on. Demo watched and accepted on 2026-12-17; code not yet reviewed.",
    "code_reviewed_by_human": false
   },
   "TurnOnElectricKettle": {
@@ -1412,8 +1412,8 @@
    "code_reviewed_by_human": false
   },
   "TurnOnToaster": {
-   "status": "claude_accepted",
-   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check in the 90 % kitchen (2026-12-16), in 19-21 s headless: the closed fingers push the lever's tab to the end of its slide. Not yet watched; code not yet reviewed.",
+   "status": "human_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check in the 90 % kitchen, in about 20 s headless; the closed fingers push the lever's tab down. Demo watched and accepted on 2026-12-17; code not yet reviewed.",
    "code_reviewed_by_human": false
   },
   "TurnOnToasterOven": {
