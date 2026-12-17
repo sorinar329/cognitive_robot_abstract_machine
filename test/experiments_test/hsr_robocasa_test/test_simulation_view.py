@@ -21,11 +21,12 @@ from semantic_digital_twin.world_description.geometry import Box, Scale
 from semantic_digital_twin.world_description.shape_collection import ShapeCollection
 from semantic_digital_twin.world_description.world_entity import Body
 
+from experiments.hsr_robocasa.observed_simulation import ObservedMujocoSim
 from experiments.hsr_robocasa.simulation_view import (
     FrameClock,
     OrbitCamera,
+    RobotFollowingVideo,
     SimulationView,
-    ViewedMujocoSim,
     ViewFile,
 )
 
@@ -101,9 +102,13 @@ def test_a_viewed_simulation_keeps_its_latest_frame_and_a_video_in_simulated_tim
     view = SimulationView(directory=tmp_path, frames_per_second=30)
     asked_for = OrbitCamera(distance=5.0)
     asked_for.save(path=tmp_path / ViewFile.CAMERA)
-    simulation = ViewedMujocoSim(
-        view=view,
-        followed_body=falling_box_world.get_body_by_name(name="box"),
+    simulation = ObservedMujocoSim(
+        observers=[
+            RobotFollowingVideo(
+                view=view,
+                followed_body=falling_box_world.get_body_by_name(name="box"),
+            )
+        ],
         world=falling_box_world,
         headless=True,
     )

@@ -43,8 +43,20 @@ from semantic_digital_twin.specifications.worlds import WorldSpecification
 from semantic_digital_twin.world import World
 from semantic_digital_twin.world_description.world_entity import Body
 
-from experiments.hsr_robocasa.simulation_view import SimulationView, ViewedMujocoSim
-from experiments.hsr_robocasa.success_condition import RoboCasaSuccessCondition
+from experiments.hsr_robocasa.observed_simulation import (
+    ObservedMujocoSim,
+    SimulationStepObserver,
+)
+from experiments.hsr_robocasa.simulation_view import (
+    RobotFollowingVideo,
+    SimulationView,
+)
+from experiments.hsr_robocasa.success_condition import (
+    HandContacts,
+    RoboCasaRunRecorder,
+    RoboCasaStepReading,
+    RoboCasaSuccessCondition,
+)
 from experiments.robocasa_benchmark.robots import HSRRoboCasaRobot, RoboCasaRobot
 
 with robocasa_version_assertions_relaxed():
@@ -189,6 +201,11 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
     judge the task's outcome.
     """
 
+    run_recorder: RoboCasaRunRecorder | None = field(init=False, default=None)
+    """
+    The record of the steps of the last run, if one started.
+    """
+
     @classproperty
     def task_name(cls) -> str:
         """
@@ -291,22 +308,35 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
 
     def build_simulation(self, *, world: World) -> MujocoSim:
         """
-        As :meth:`RobotDemonstration.build_simulation`, rendered into
-        :attr:`simulation_view` if there is one.
+        As :meth:`RobotDemonstration.build_simulation`, its steps recorded into
+        :attr:`run_recorder` and rendered into :attr:`simulation_view` if there is one.
         """
-        settings = dict(
+        robot = self.robot_in(world=world)
+        [arm] = robot.all_arms
+        self.run_recorder = RoboCasaRunRecorder(
+            reading=RoboCasaStepReading(environment=self.environment, world=world),
+            hand=arm.end_effector.tool_frame,
+            hand_contacts=HandContacts(
+                hand_bodies=frozenset(
+                    body.name.name
+                    for body in world.get_kinematic_structure_entities_of_branch(
+                        root=arm.end_effector.root
+                    )
+                )
+            ),
+        )
+        observers: list[SimulationStepObserver] = [self.run_recorder]
+        if self.simulation_view is not None:
+            observers.append(
+                RobotFollowingVideo(view=self.simulation_view, followed_body=robot.root)
+            )
+        return ObservedMujocoSim(
+            observers=observers,
             world=world,
             headless=self.headless,
             cone=self.friction_cone,
             impratio=self.impedance_ratio,
             noslip_iterations=self.no_slip_iterations,
-        )
-        if self.simulation_view is None:
-            return MujocoSim(**settings)
-        return ViewedMujocoSim(
-            view=self.simulation_view,
-            followed_body=self.robot_in(world=world).root,
-            **settings,
         )
 
     # %% the outcome
@@ -314,12 +344,18 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
     def is_successful(self, *, world: World) -> bool:
         """
         :param world: The world the task was performed in, in its final state.
-        :return: Whether RoboCasa counts the task as done in ``world``, taking the HSR's
-            hand for its own robot's.
+        :return: Whether RoboCasa counts the task as done once it went through the
+            recorded steps of the run, if any, and then the state of ``world``, taking
+            the HSR's hand for its own robot's.
         """
         [arm] = self.robot_in(world=world).all_arms
-        return RoboCasaSuccessCondition(environment=self.environment).is_met(
-            world=world, hand=arm.end_effector.tool_frame
+        hand = arm.end_effector.tool_frame
+        recorded = [] if self.run_recorder is None else self.run_recorder.steps
+        final = RoboCasaStepReading(
+            environment=self.environment, world=world
+        ).read_step(hand=hand)
+        return RoboCasaSuccessCondition(environment=self.environment).is_met_after(
+            steps=[*recorded, final]
         )
 
     # %% where the HSR stands

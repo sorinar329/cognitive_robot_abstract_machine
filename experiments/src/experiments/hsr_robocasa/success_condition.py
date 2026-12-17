@@ -1,23 +1,254 @@
 """
 RoboCasa's own success condition of a kitchen task, judged on the world the task was
-loaded into.
+loaded into, over the steps of a run.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import cached_property
 
 import mujoco
 import numpy as np
 from typing_extensions import Any
 
+from experiments.hsr_robocasa.observed_simulation import SimulationStepObserver
+from physics_simulators.mujoco_simulator import MujocoSimulator
 from semantic_digital_twin.adapters.robocasa_dataset.joint_positions import (
     RoboCasaJointPositions,
+    SharedJoint,
 )
 from semantic_digital_twin.world import World
 from semantic_digital_twin.world_description.world_entity import (
+    Body,
     KinematicStructureEntity,
 )
+
+# %% one step
+
+
+@dataclass(kw_only=True)
+class RoboCasaStep:
+    """
+    What RoboCasa's environment holds for one of its steps, read from the world the
+    task was loaded into.
+    """
+
+    positions: dict[int, float]
+    """
+    The values of the environment's positions, by where its simulation keeps them: of
+    the joints it shares with the world and of the free joints of its loose bodies.
+    """
+
+    hand_position: np.ndarray
+    """
+    Where the world's robot's hand stands, in the kitchen's frame.
+    """
+
+    touched_bodies: frozenset[str] = field(default_factory=frozenset)
+    """
+    The names of the bodies the world's robot's hand touches.
+    """
+
+
+# %% reading a step from the world
+
+
+@dataclass(kw_only=True)
+class RoboCasaStepReading:
+    """
+    Reads the steps of RoboCasa's environment from the world the task was loaded into.
+    """
+
+    environment: Any
+    """
+    The RoboCasa environment the task was composed in.
+    """
+
+    world: World
+    """
+    The world the task was loaded into.
+    """
+
+    @cached_property
+    def shared_joints(self) -> list[SharedJoint]:
+        """
+        The joints the environment shares with :attr:`world`.
+        """
+        return RoboCasaJointPositions(environment=self.environment).shared_joints(
+            world=self.world
+        )
+
+    @cached_property
+    def loose_bodies(self) -> dict[int, Body]:
+        """
+        The bodies of :attr:`world` that the environment holds by a free joint, such as
+        the task's objects and a blender's lid, by where the environment keeps the
+        joint's position.
+        """
+        model = self.environment.sim.model
+        bodies_by_name = {body.name.name: body for body in self.world.bodies}
+        loose = {}
+        for joint in range(model.njnt):
+            if model.jnt_type[joint] != mujoco.mjtJoint.mjJNT_FREE:
+                continue
+            body = bodies_by_name.get(model.body_id2name(model.jnt_bodyid[joint]))
+            if body is not None:
+                loose[int(model.jnt_qposadr[joint])] = body
+        return loose
+
+    def read_step(
+        self,
+        *,
+        hand: KinematicStructureEntity,
+        touched_bodies: frozenset[str] = frozenset(),
+    ) -> RoboCasaStep:
+        """
+        :param hand: The frame of the world's robot's hand.
+        :param touched_bodies: The names of the bodies the hand touches.
+        :return: The step holding the current state of :attr:`world`.
+        """
+        positions = {
+            joint.position_address: joint.direction * joint.connection.position
+            for joint in self.shared_joints
+        }
+        for address, body in self.loose_bodies.items():
+            world_T_body = body.global_pose.to_np()
+            orientation = np.zeros(4)
+            mujoco.mju_mat2Quat(orientation, world_T_body[:3, :3].flatten())
+            for offset, value in enumerate(
+                np.concatenate([world_T_body[:3, 3], orientation])
+            ):
+                positions[address + offset] = float(value)
+        return RoboCasaStep(
+            positions=positions,
+            hand_position=hand.global_pose.to_np()[:3, 3],
+            touched_bodies=touched_bodies,
+        )
+
+
+# %% recording a run
+
+
+@dataclass(kw_only=True)
+class HandContacts:
+    """
+    What a robot's hand touches in a MuJoCo simulation of the world it is in.
+    """
+
+    hand_bodies: frozenset[str]
+    """
+    The names of the bodies of the hand, whose touches count as the hand's.
+    """
+
+    def bodies_touched(self, *, simulator: MujocoSimulator) -> frozenset[str]:
+        """
+        :return: The names of the bodies, none of the hand's, that the hand touches in
+            the simulation's current step.
+        """
+        model, data = simulator._mj_model, simulator._mj_data
+        touched = set()
+        for contact in data.contact[: data.ncon]:
+            names = {
+                mujoco.mj_id2name(
+                    model, mujoco.mjtObj.mjOBJ_BODY, model.geom_bodyid[geom]
+                )
+                for geom in (contact.geom1, contact.geom2)
+            }
+            if names & self.hand_bodies:
+                touched |= names - self.hand_bodies
+        return frozenset(touched)
+
+
+@dataclass(kw_only=True)
+class RoboCasaRunRecorder(SimulationStepObserver):
+    """
+    Records a :class:`RoboCasaStep` after every step of the simulation of a run.
+    """
+
+    reading: RoboCasaStepReading
+    """
+    How a step is read from the world.
+    """
+
+    hand: KinematicStructureEntity
+    """
+    The frame of the world's robot's hand.
+    """
+
+    hand_contacts: HandContacts
+    """
+    What the robot's hand touches.
+    """
+
+    steps: list[RoboCasaStep] = field(default_factory=list)
+    """
+    The steps recorded so far, in order.
+    """
+
+    def observe_step(self, *, simulator: MujocoSimulator) -> None:
+        self.steps.append(
+            self.reading.read_step(
+                hand=self.hand,
+                touched_bodies=self.hand_contacts.bodies_touched(simulator=simulator),
+            )
+        )
+
+
+# %% RoboCasa's gripper touching what the hand touched
+
+
+@dataclass(kw_only=True)
+class ContactsInStep:
+    """
+    RoboCasa's contact check for one replayed step: its robot's gripper touches what
+    the world's robot's hand touched, and everything else touches as in RoboCasa's own
+    simulation.
+    """
+
+    environment: Any
+    """
+    The RoboCasa environment the step is replayed in.
+    """
+
+    step: RoboCasaStep
+    """
+    The step replayed.
+    """
+
+    def __call__(self, geoms_1: Any, geoms_2: Any = None) -> bool:
+        """
+        :param geoms_1: A geom name, a list of them or a RoboCasa model.
+        :param geoms_2: The same, or ``None`` for any geom.
+        :return: Whether a geom of ``geoms_1`` touches one of ``geoms_2``.
+        """
+        gripper = self.environment.robots[0].gripper["right"]
+        if geoms_1 is not gripper and geoms_2 is not gripper:
+            return type(self.environment).check_contact(
+                self.environment, geoms_1, geoms_2
+            )
+        other = geoms_2 if geoms_1 is gripper else geoms_1
+        if other is None:
+            return bool(self.step.touched_bodies)
+        return bool(self.body_names_of(geoms=other) & self.step.touched_bodies)
+
+    def body_names_of(self, *, geoms: Any) -> set[str]:
+        """
+        :param geoms: A geom name, a list of them or a RoboCasa model.
+        :return: The names of the bodies holding those geoms.
+        """
+        if isinstance(geoms, str):
+            names = [geoms]
+        elif isinstance(geoms, list):
+            names = geoms
+        else:
+            names = geoms.contact_geoms
+        model = self.environment.sim.model
+        return {
+            model.body_id2name(model.geom_bodyid[model.geom_name2id(name)])
+            for name in names
+        }
+
 
 # %% the condition
 
@@ -26,17 +257,17 @@ from semantic_digital_twin.world_description.world_entity import (
 class RoboCasaSuccessCondition:
     """
     The success condition RoboCasa states for a kitchen task, decided by RoboCasa itself
-    once the environment the task was composed in holds the state of the world the task
-    was loaded into.
+    once its environment went through the steps of a run, its fixtures updating their
+    state after each, as after each of RoboCasa's own steps.
 
-    The environment's robot stands in for the world's robot only by the position of its
-    hand. RoboCasa's fixtures update their state from that of the world, as after each
-    of RoboCasa's own steps, so a toaster whose lever is down counts as on.
+    The environment's robot stands in for the world's robot by the position of its hand
+    and by what its hand touches.
     """
 
     environment: Any
     """
-    The reset RoboCasa environment the task was composed in.
+    The reset RoboCasa environment the task was composed in. Its fixtures keep the state
+    the steps leave them in.
     """
 
     def is_met(self, *, world: World, hand: KinematicStructureEntity) -> bool:
@@ -44,31 +275,37 @@ class RoboCasaSuccessCondition:
         :param world: The world the task was loaded into, in the state to judge.
         :param hand: The frame of the robot's hand that RoboCasa's conditions on the
             gripper, such as keeping clear of a placed object, measure from.
-        :return: Whether RoboCasa counts the task as done in the state of ``world``.
+        :return: Whether RoboCasa counts the task as done once the environment reaches
+            the state of ``world`` in one step, the hand touching nothing.
         """
-        RoboCasaJointPositions(environment=self.environment).copy_to_environment(
-            world=world
-        )
-        self.copy_object_poses(world=world)
-        self.move_hand_to(position=hand.global_pose.to_np()[:3, 3])
-        self.environment.sim.forward()
-        self.environment.update_state()
+        reading = RoboCasaStepReading(environment=self.environment, world=world)
+        return self.is_met_after(steps=[reading.read_step(hand=hand)])
+
+    def is_met_after(self, *, steps: list[RoboCasaStep]) -> bool:
+        """
+        :param steps: The steps of a run, in order, ending in the state to judge.
+        :return: Whether RoboCasa counts the task as done once the environment went
+            through ``steps``.
+        """
+        for step in steps:
+            self.take(step=step)
         return bool(self.environment._check_success())
 
-    def copy_object_poses(self, *, world: World) -> None:
+    def take(self, *, step: RoboCasaStep) -> None:
         """
-        Set the pose of every object of the task to the pose its body has in ``world``.
+        Bring the environment into the state of ``step`` and let its fixtures update
+        their state, RoboCasa's robot's gripper touching what ``step``'s hand touches.
         """
-        for robocasa_object in self.environment.objects.values():
-            world_T_object = world.get_body_by_name(
-                name=robocasa_object.root_body
-            ).global_pose.to_np()
-            orientation = np.zeros(4)
-            mujoco.mju_mat2Quat(orientation, world_T_object[:3, :3].flatten())
-            self.environment.sim.data.set_joint_qpos(
-                robocasa_object.joints[0],
-                np.concatenate([world_T_object[:3, 3], orientation]),
-            )
+        positions = self.environment.sim.data.qpos
+        for address, value in step.positions.items():
+            positions[address] = value
+        self.move_hand_to(position=step.hand_position)
+        self.environment.sim.forward()
+        self.environment.check_contact = ContactsInStep(
+            environment=self.environment, step=step
+        )
+        self.environment.update_state()
+        del self.environment.check_contact
 
     def move_hand_to(self, *, position: np.ndarray) -> None:
         """

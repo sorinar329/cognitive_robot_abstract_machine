@@ -1,7 +1,8 @@
 """
 Tests of :class:`~experiments.hsr_robocasa.success_condition.RoboCasaSuccessCondition`:
 
-RoboCasa's own success condition, judged on the world a task was loaded into.
+RoboCasa's own success condition, judged on the world a task was loaded into, over the
+steps of a run.
 """
 
 from __future__ import annotations
@@ -29,7 +30,11 @@ from semantic_digital_twin.adapters.robocasa_dataset.loader import (
 from semantic_digital_twin.world_description.world_entity import Body
 
 from experiments.hsr_robocasa.robocasa_task import TaskObject
-from experiments.hsr_robocasa.success_condition import RoboCasaSuccessCondition
+from experiments.hsr_robocasa.success_condition import (
+    RoboCasaStep,
+    RoboCasaStepReading,
+    RoboCasaSuccessCondition,
+)
 
 # %% a task placing into a sink
 
@@ -86,6 +91,23 @@ class ComposedTask:
             )
         )
 
+    def step(self, *, touched_bodies: frozenset[str] = frozenset()) -> RoboCasaStep:
+        """
+        :return: The step holding the world's current state, the robot's hand at the
+            world's root touching ``touched_bodies``.
+        """
+        return RoboCasaStepReading(
+            environment=self.environment, world=self.task.world
+        ).read_step(hand=self.task.world.root, touched_bodies=touched_bodies)
+
+    def is_met_after(self, *, steps: list[RoboCasaStep]) -> bool:
+        """
+        :return: Whether RoboCasa counts the task as done once it went through ``steps``.
+        """
+        return RoboCasaSuccessCondition(environment=self.environment).is_met_after(
+            steps=steps
+        )
+
     def is_met(self, *, hand: Body) -> bool:
         """
         :return: Whether RoboCasa counts the task as done, with the robot's hand at
@@ -140,6 +162,53 @@ def toaster_with_bread() -> ComposedTask:
     )
 
 
+@pytest.fixture
+def blender_with_its_lid_on() -> ComposedTask:
+    """
+    A TurnOnBlender scene: the blender off, its lid on.
+    """
+    from robocasa.models.scenes.scene_registry import LayoutType, StyleType
+
+    loader = RoboCasaDatasetLoader()
+    if not loader.directory.exists():
+        pytest.skip("RoboCasa assets not downloaded.")
+    environment = loader.build_task_environment(
+        task_name="TurnOnBlender",
+        layout_id=LayoutType.LAYOUT001,
+        style_id=StyleType.STYLE001,
+        seed=0,
+    )
+    return ComposedTask(
+        environment=environment,
+        task=loader.load_task_from_environment(environment=environment),
+    )
+
+
+def power_button_body(blender_with_its_lid_on: ComposedTask) -> str:
+    """
+    :return: The name of the body of the blender's power button.
+    """
+    model = blender_with_its_lid_on.environment.sim.model
+    blender = blender_with_its_lid_on.environment.blender
+    return model.body_id2name(
+        model.geom_bodyid[model.geom_name2id(f"{blender.name}_power_button_main")]
+    )
+
+
+def lift_the_blender_lid_off(blender_with_its_lid_on: ComposedTask) -> None:
+    """
+    Raise the blender's lid half a metre, in the world.
+    """
+    lid = blender_with_its_lid_on.task.world.get_body_by_name(
+        name=f"{blender_with_its_lid_on.environment.blender.blender_lid.name}_main"
+    )
+    world_T_lid = lid.global_pose.to_np()
+    world_T_lid[2, 3] += 0.5
+    lid.parent_connection.origin = HomogeneousTransformationMatrix3Dimensional(
+        world_T_lid, reference_frame=blender_with_its_lid_on.task.world.root
+    )
+
+
 def push_the_toaster_lever_down(toaster_with_bread: ComposedTask) -> None:
     """
     Slide every lever of the toaster to the end of its travel, in the world.
@@ -183,3 +252,40 @@ def test_a_toaster_lever_pushed_to_the_end_of_its_slide_meets_the_condition(
 
 def test_a_toaster_lever_left_up_does_not_meet_the_condition(toaster_with_bread):
     assert not toaster_with_bread.is_met(hand=toaster_with_bread.task.world.root)
+
+
+def test_a_blender_button_pressed_and_released_meets_the_condition(
+    blender_with_its_lid_on,
+):
+    button = power_button_body(blender_with_its_lid_on)
+
+    assert blender_with_its_lid_on.is_met_after(
+        steps=[
+            blender_with_its_lid_on.step(touched_bodies=frozenset({button})),
+            blender_with_its_lid_on.step(),
+        ]
+    )
+
+
+def test_a_blender_button_pressed_and_never_released_does_not_meet_the_condition(
+    blender_with_its_lid_on,
+):
+    button = power_button_body(blender_with_its_lid_on)
+
+    assert not blender_with_its_lid_on.is_met_after(
+        steps=[blender_with_its_lid_on.step(touched_bodies=frozenset({button}))]
+    )
+
+
+def test_a_blender_without_its_lid_does_not_meet_the_condition_however_pressed(
+    blender_with_its_lid_on,
+):
+    button = power_button_body(blender_with_its_lid_on)
+    lift_the_blender_lid_off(blender_with_its_lid_on)
+
+    assert not blender_with_its_lid_on.is_met_after(
+        steps=[
+            blender_with_its_lid_on.step(touched_bodies=frozenset({button})),
+            blender_with_its_lid_on.step(),
+        ]
+    )

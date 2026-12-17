@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from datetime import timedelta
 from enum import StrEnum
 from pathlib import Path
 
@@ -18,8 +17,9 @@ import numpy as np
 from krrood.adapters.json_serializer import from_json, to_json
 from typing_extensions import Any, Self
 
+from experiments.hsr_robocasa.observed_simulation import SimulationStepObserver
+
 from physics_simulators.mujoco_simulator import MujocoSimulator
-from semantic_digital_twin.adapters.multi_sim import MujocoSim
 from semantic_digital_twin.adapters.mujoco_video_recording import VideoResolution
 from semantic_digital_twin.world_description.world_entity import Body
 
@@ -270,12 +270,13 @@ class SimulationView:
             self.renderer.close()
 
 
-# %% the simulation it renders
+# %% the robot followed
 
 
-class ViewedMujocoSim(MujocoSim):
+@dataclass(kw_only=True)
+class RobotFollowingVideo(SimulationStepObserver):
     """
-    A MuJoCo simulation whose :class:`SimulationView` is rendered after every step.
+    A :class:`SimulationView` rendered after every step, its camera orbiting the robot.
     """
 
     view: SimulationView
@@ -288,31 +289,14 @@ class ViewedMujocoSim(MujocoSim):
     The body the view's camera looks at: the robot's root.
     """
 
-    def __init__(
-        self, *, view: SimulationView, followed_body: Body, **keyword_arguments: Any
-    ) -> None:
-        """
-        :param view: The view rendered after every step.
-        :param followed_body: The body the view's camera looks at.
-        :param keyword_arguments: As :class:`MujocoSim` takes them.
-        """
-        super().__init__(**keyword_arguments)
-        self.view = view
-        self.followed_body = followed_body
-
-    def step_simulation(self, *, duration: timedelta) -> None:
-        """
-        As :meth:`MujocoSim.step_simulation`, then render the frames due.
-        """
-        super().step_simulation(duration=duration)
+    def observe_step(self, *, simulator: MujocoSimulator) -> None:
         self.view.capture(
-            simulator=self.simulator,
+            simulator=simulator,
             robot_position=self.followed_body.global_pose.position.to_np()[:3],
         )
 
-    def stop_simulation(self) -> None:
+    def close(self) -> None:
         """
-        As :meth:`MujocoSim.stop_simulation`, then finish the video.
+        As :meth:`SimulationStepObserver.close`: finish the video.
         """
-        super().stop_simulation()
         self.view.close()
