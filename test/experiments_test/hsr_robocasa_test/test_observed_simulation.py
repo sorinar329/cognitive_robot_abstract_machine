@@ -130,12 +130,35 @@ def test_a_hand_resting_on_the_floor_touches_the_floor(box_above_a_floor):
     simulation.start_stepped_simulation()
     simulation.step_simulation(duration=timedelta(seconds=1))
 
-    touched = HandContacts(hand_bodies=frozenset({"box"})).bodies_touched(
+    touches = HandContacts(hand_bodies=frozenset({"box"})).touches(
         simulator=simulation.simulator
     )
     simulation.stop_simulation()
 
-    assert touched == frozenset({"floor"})
+    assert {touch.body_name for touch in touches} == {"floor"}
+
+
+def test_a_hand_resting_on_the_floor_touches_it_at_the_floors_top(box_above_a_floor):
+    floor = box_above_a_floor.get_body_by_name(name="floor")
+    floor_top = (
+        floor.collision.bounding_box_collection_in_frame(
+            reference_frame=box_above_a_floor.root
+        )
+        .bounding_box()
+        .max_z
+    )
+    simulation = ObservedMujocoSim(observers=[], world=box_above_a_floor, headless=True)
+    simulation.start_stepped_simulation()
+    simulation.step_simulation(duration=timedelta(seconds=1))
+
+    touches = HandContacts(hand_bodies=frozenset({"box"})).touches(
+        simulator=simulation.simulator
+    )
+    simulation.stop_simulation()
+
+    assert [touch.position[2] for touch in touches] == pytest.approx(
+        [floor_top] * len(touches), abs=0.002
+    )
 
 
 def test_a_hand_in_the_air_touches_nothing(box_above_a_floor):
@@ -143,9 +166,9 @@ def test_a_hand_in_the_air_touches_nothing(box_above_a_floor):
     simulation.start_stepped_simulation()
     simulation.step_simulation(duration=timedelta(milliseconds=10))
 
-    touched = HandContacts(hand_bodies=frozenset({"box"})).bodies_touched(
+    touches = HandContacts(hand_bodies=frozenset({"box"})).touches(
         simulator=simulation.simulator
     )
     simulation.stop_simulation()
 
-    assert touched == frozenset()
+    assert touches == ()

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from enum import StrEnum
 
 import numpy as np
 from typing_extensions import Any
@@ -43,6 +44,22 @@ with robocasa_version_assertions_relaxed():
     from robocasa.models.fixtures import FixtureType
 
 # %% where the hand goes
+
+
+class FingerSpread(StrEnum):
+    """
+    How the closed fingers of the HSR's hand stand to each other while it presses.
+    """
+
+    SIDE_BY_SIDE = "side_by_side"
+    """
+    Side by side, across the way the HSR faces; the hand is as wide as both fingers.
+    """
+
+    ONE_ABOVE_THE_OTHER = "one_above_the_other"
+    """
+    One above the other; the hand is only as wide as one finger is thick.
+    """
 
 
 @dataclass(kw_only=True)
@@ -83,6 +100,11 @@ class HSRPressingTask(HSRRoboCasaTask, ABC):
     """
     How far, in metres, past where the pressed part stops the fingers aim, so that the
     part's end of travel, not the arm's tolerance, ends the press.
+    """
+
+    finger_spread: FingerSpread = FingerSpread.SIDE_BY_SIDE
+    """
+    How the closed fingers stand to each other while the hand presses.
     """
 
     @property
@@ -261,14 +283,19 @@ class HSRPressingTask(HSRRoboCasaTask, ABC):
     ) -> Pose3Dimensional:
         """
         :return: The pose of the hand's tool frame at ``position`` in the kitchen's
-            frame, pointing along :attr:`heading`, with the fingers side by side and the
-            tool frame's x axis pointing down.
+            frame, pointing along :attr:`heading`, its fingers spread as
+            :attr:`finger_spread` says: side by side with the tool frame's x axis
+            pointing down, or one above the other with its y axis pointing down.
         """
         down = np.array([0.0, 0.0, -1.0])
         forward = np.array([*self.facing, 0.0])
         world_T_hand = np.eye(4)
-        world_T_hand[:3, 0] = down
-        world_T_hand[:3, 1] = np.cross(forward, down)
+        if self.finger_spread == FingerSpread.SIDE_BY_SIDE:
+            world_T_hand[:3, 0] = down
+            world_T_hand[:3, 1] = np.cross(forward, down)
+        else:
+            world_T_hand[:3, 0] = np.cross(down, forward)
+            world_T_hand[:3, 1] = down
         world_T_hand[:3, 2] = forward
         world_T_hand[:3, 3] = position
         return HomogeneousTransformationMatrix3Dimensional(
@@ -291,4 +318,98 @@ class HSRPressingTask(HSRRoboCasaTask, ABC):
             float(np.dot([x, y], self.facing))
             for x in (box.min_x, box.max_x)
             for y in (box.min_y, box.max_y)
+        )
+
+
+# %% pressing a button and releasing it
+
+
+@dataclass(kw_only=True)
+class HSRButtonPressingTask(HSRPressingTask, ABC):
+    """
+    Press a button of the appliance with the front of the closed fingers, the gap
+    between them in line with the button's middle, and draw them back to release it.
+    """
+
+    approach_distance: float = 0.03
+    """
+    How far, in metres, before the button's face the fingers stop before they press, and
+    draw back to after.
+    """
+
+    finger_overhang: float = 0.005
+    """
+    How far, in metres, the lower edge of fingers side by side reaches below the
+    button's, so that their front covers the button while staying above what lies
+    below it.
+    """
+
+    @abstractmethod
+    def button_in(self, *, world: World) -> VolumetricBoundingBox:
+        """
+        :return: The box around the button pressed, in the kitchen's frame.
+        """
+
+    def pressed_point(self, *, world: World) -> Point3Dimensional:
+        """
+        :return: The middle of the button.
+        """
+        button = self.button_in(world=world)
+        return Point3Dimensional(
+            x=(button.min_x + button.max_x) / 2,
+            y=(button.min_y + button.max_y) / 2,
+            z=(button.min_z + button.max_z) / 2,
+            reference_frame=world.root,
+        )
+
+    def hand_placements(
+        self, *, world: World, fingers: VolumetricBoundingBox
+    ) -> list[HandPlacement]:
+        """
+        Before the button, then pressed into it, then drawn back; the gap between the
+        fingers in line with the button's middle across, and below its lower edge by
+        :attr:`finger_overhang` or at its middle height, as :attr:`finger_spread` says.
+        """
+        button = self.button_in(world=world)
+        across = self.across(
+            point=np.array(
+                [(button.min_x + button.max_x) / 2, (button.min_y + button.max_y) / 2]
+            )
+        )
+        height = (
+            button.min_z - self.finger_overhang + fingers.max_x
+            if self.finger_spread == FingerSpread.SIDE_BY_SIDE
+            else (button.min_z + button.max_z) / 2
+        )
+        face = self.nearest_along_heading(box=button)
+        before = np.array(
+            [
+                *(
+                    across
+                    + (face - self.approach_distance - fingers.max_z) * self.facing
+                ),
+                height,
+            ]
+        )
+        pressed = np.array(
+            [
+                *(across + (face + self.press_depth - fingers.max_z) * self.facing),
+                height,
+            ]
+        )
+        return [
+            HandPlacement(position=before, touches_the_appliance=False),
+            HandPlacement(position=pressed, touches_the_appliance=True),
+            HandPlacement(position=before, touches_the_appliance=True),
+        ]
+
+    def body_box_in(self, *, world: World, body_name: str) -> VolumetricBoundingBox:
+        """
+        :return: The box around the collision shapes of the appliance's body whose
+            name ends in ``body_name``, in the kitchen's frame.
+        """
+        return (
+            world.get_body_by_name(name=f"{self.appliance.naming_prefix}{body_name}")
+            .collision.bounding_box_collection_in_frame(reference_frame=world.root)
+            .bounding_box()
         )

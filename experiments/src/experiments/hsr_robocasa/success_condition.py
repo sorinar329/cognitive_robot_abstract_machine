@@ -28,6 +28,23 @@ from semantic_digital_twin.world_description.world_entity import (
 
 
 @dataclass(kw_only=True)
+class HandTouch:
+    """
+    A place where the world's robot's hand touches a body that is not part of it.
+    """
+
+    body_name: str
+    """
+    The name of the body touched.
+    """
+
+    position: np.ndarray
+    """
+    Where the hand touches it, in the kitchen's frame.
+    """
+
+
+@dataclass(kw_only=True)
 class RoboCasaStep:
     """
     What RoboCasa's environment holds for one of its steps, read from the world the
@@ -45,9 +62,9 @@ class RoboCasaStep:
     Where the world's robot's hand stands, in the kitchen's frame.
     """
 
-    touched_bodies: frozenset[str] = field(default_factory=frozenset)
+    touches: tuple[HandTouch, ...] = ()
     """
-    The names of the bodies the world's robot's hand touches.
+    Where the world's robot's hand touches other bodies.
     """
 
 
@@ -101,11 +118,11 @@ class RoboCasaStepReading:
         self,
         *,
         hand: KinematicStructureEntity,
-        touched_bodies: frozenset[str] = frozenset(),
+        touches: tuple[HandTouch, ...] = (),
     ) -> RoboCasaStep:
         """
         :param hand: The frame of the world's robot's hand.
-        :param touched_bodies: The names of the bodies the hand touches.
+        :param touches: Where the hand touches other bodies.
         :return: The step holding the current state of :attr:`world`.
         """
         positions = {
@@ -123,7 +140,7 @@ class RoboCasaStepReading:
         return RoboCasaStep(
             positions=positions,
             hand_position=hand.global_pose.to_np()[:3, 3],
-            touched_bodies=touched_bodies,
+            touches=touches,
         )
 
 
@@ -141,13 +158,13 @@ class HandContacts:
     The names of the bodies of the hand, whose touches count as the hand's.
     """
 
-    def bodies_touched(self, *, simulator: MujocoSimulator) -> frozenset[str]:
+    def touches(self, *, simulator: MujocoSimulator) -> tuple[HandTouch, ...]:
         """
-        :return: The names of the bodies, none of the hand's, that the hand touches in
-            the simulation's current step.
+        :return: Where the hand touches bodies that are not the hand's, in the
+            simulation's current step.
         """
         model, data = simulator._mj_model, simulator._mj_data
-        touched = set()
+        touches = []
         for contact in data.contact[: data.ncon]:
             names = {
                 mujoco.mj_id2name(
@@ -155,9 +172,13 @@ class HandContacts:
                 )
                 for geom in (contact.geom1, contact.geom2)
             }
-            if names & self.hand_bodies:
-                touched |= names - self.hand_bodies
-        return frozenset(touched)
+            if not names & self.hand_bodies:
+                continue
+            touches.extend(
+                HandTouch(body_name=name, position=np.array(contact.pos))
+                for name in names - self.hand_bodies
+            )
+        return tuple(touches)
 
 
 @dataclass(kw_only=True)
@@ -190,7 +211,7 @@ class RoboCasaRunRecorder(SimulationStepObserver):
         self.steps.append(
             self.reading.read_step(
                 hand=self.hand,
-                touched_bodies=self.hand_contacts.bodies_touched(simulator=simulator),
+                touches=self.hand_contacts.touches(simulator=simulator),
             )
         )
 
@@ -216,6 +237,12 @@ class ContactsInStep:
     The step replayed.
     """
 
+    touch_tolerance: float = 0.003
+    """
+    How far, in metres, a touch may lie outside a geom's bounding box and still count
+    as touching that geom, since a contact lies between the two surfaces.
+    """
+
     def __call__(self, geoms_1: Any, geoms_2: Any = None) -> bool:
         """
         :param geoms_1: A geom name, a list of them or a RoboCasa model.
@@ -229,13 +256,17 @@ class ContactsInStep:
             )
         other = geoms_2 if geoms_1 is gripper else geoms_1
         if other is None:
-            return bool(self.step.touched_bodies)
-        return bool(self.body_names_of(geoms=other) & self.step.touched_bodies)
+            return bool(self.step.touches)
+        return any(
+            self.is_on_geom(touch=touch, geom=geom)
+            for geom in self.geom_ids(geoms=other)
+            for touch in self.step.touches
+        )
 
-    def body_names_of(self, *, geoms: Any) -> set[str]:
+    def geom_ids(self, *, geoms: Any) -> list[int]:
         """
         :param geoms: A geom name, a list of them or a RoboCasa model.
-        :return: The names of the bodies holding those geoms.
+        :return: The ids of those geoms in the environment's model.
         """
         if isinstance(geoms, str):
             names = [geoms]
@@ -243,11 +274,23 @@ class ContactsInStep:
             names = geoms
         else:
             names = geoms.contact_geoms
-        model = self.environment.sim.model
-        return {
-            model.body_id2name(model.geom_bodyid[model.geom_name2id(name)])
-            for name in names
-        }
+        return [self.environment.sim.model.geom_name2id(name) for name in names]
+
+    def is_on_geom(self, *, touch: HandTouch, geom: int) -> bool:
+        """
+        :return: Whether ``touch`` is on the body holding ``geom`` and within
+            :attr:`touch_tolerance` of the geom's bounding box.
+        """
+        model, data = self.environment.sim.model, self.environment.sim.data
+        if touch.body_name != model.body_id2name(model.geom_bodyid[geom]):
+            return False
+        geom_position = data.geom_xmat[geom].reshape(3, 3).T @ (
+            touch.position - data.geom_xpos[geom]
+        )
+        box = model.geom_aabb[geom]
+        return bool(
+            np.all(np.abs(geom_position - box[:3]) <= box[3:] + self.touch_tolerance)
+        )
 
 
 # %% the condition

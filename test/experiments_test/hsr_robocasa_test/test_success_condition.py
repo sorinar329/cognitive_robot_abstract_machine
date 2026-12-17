@@ -31,6 +31,7 @@ from semantic_digital_twin.world_description.world_entity import Body
 
 from experiments.hsr_robocasa.robocasa_task import TaskObject
 from experiments.hsr_robocasa.success_condition import (
+    HandTouch,
     RoboCasaStep,
     RoboCasaStepReading,
     RoboCasaSuccessCondition,
@@ -91,14 +92,30 @@ class ComposedTask:
             )
         )
 
-    def step(self, *, touched_bodies: frozenset[str] = frozenset()) -> RoboCasaStep:
+    def step(self, *, touches: tuple[HandTouch, ...] = ()) -> RoboCasaStep:
         """
         :return: The step holding the world's current state, the robot's hand at the
-            world's root touching ``touched_bodies``.
+            world's root touching where ``touches`` say.
         """
         return RoboCasaStepReading(
             environment=self.environment, world=self.task.world
-        ).read_step(hand=self.task.world.root, touched_bodies=touched_bodies)
+        ).read_step(hand=self.task.world.root, touches=touches)
+
+    def touch_on_geom(self, *, geom_name: str, offset: np.ndarray) -> HandTouch:
+        """
+        :return: A touch of the body holding RoboCasa's geom ``geom_name``, at the
+            middle of the geom's bounding box moved by ``offset`` in the kitchen's frame.
+        """
+        model, data = self.environment.sim.model, self.environment.sim.data
+        geom = model.geom_name2id(geom_name)
+        middle = (
+            data.geom_xpos[geom]
+            + data.geom_xmat[geom].reshape(3, 3) @ (model.geom_aabb[geom][:3])
+        )
+        return HandTouch(
+            body_name=model.body_id2name(model.geom_bodyid[geom]),
+            position=middle + offset,
+        )
 
     def is_met_after(self, *, steps: list[RoboCasaStep]) -> bool:
         """
@@ -184,14 +201,49 @@ def blender_with_its_lid_on() -> ComposedTask:
     )
 
 
-def power_button_body(blender_with_its_lid_on: ComposedTask) -> str:
+@pytest.fixture
+def coffee_machine_with_a_mug() -> ComposedTask:
     """
-    :return: The name of the body of the blender's power button.
+    A StartCoffeeMachine scene: a mug under the dispenser, the machine off.
     """
-    model = blender_with_its_lid_on.environment.sim.model
+    from robocasa.models.scenes.scene_registry import LayoutType, StyleType
+
+    loader = RoboCasaDatasetLoader()
+    if not loader.directory.exists():
+        pytest.skip("RoboCasa assets not downloaded.")
+    environment = loader.build_task_environment(
+        task_name="StartCoffeeMachine",
+        layout_id=LayoutType.LAYOUT001,
+        style_id=StyleType.STYLE001,
+        seed=0,
+    )
+    return ComposedTask(
+        environment=environment,
+        task=loader.load_task_from_environment(environment=environment),
+    )
+
+
+def power_button_touch(blender_with_its_lid_on: ComposedTask) -> HandTouch:
+    """
+    :return: A touch on the middle of the blender's power button.
+    """
     blender = blender_with_its_lid_on.environment.blender
-    return model.body_id2name(
-        model.geom_bodyid[model.geom_name2id(f"{blender.name}_power_button_main")]
+    return blender_with_its_lid_on.touch_on_geom(
+        geom_name=f"{blender.name}_power_button_main", offset=np.zeros(3)
+    )
+
+
+def start_button_touch(
+    coffee_machine_with_a_mug: ComposedTask, *, offset: np.ndarray
+) -> HandTouch:
+    """
+    :return: A touch on the middle of the coffee machine's first start button, moved
+        by ``offset``.
+    """
+    machine = coffee_machine_with_a_mug.environment.coffee_machine
+    return coffee_machine_with_a_mug.touch_on_geom(
+        geom_name=f"{machine.naming_prefix}{machine._start_button_names[0]}",
+        offset=offset,
     )
 
 
@@ -257,11 +309,11 @@ def test_a_toaster_lever_left_up_does_not_meet_the_condition(toaster_with_bread)
 def test_a_blender_button_pressed_and_released_meets_the_condition(
     blender_with_its_lid_on,
 ):
-    button = power_button_body(blender_with_its_lid_on)
+    button = power_button_touch(blender_with_its_lid_on)
 
     assert blender_with_its_lid_on.is_met_after(
         steps=[
-            blender_with_its_lid_on.step(touched_bodies=frozenset({button})),
+            blender_with_its_lid_on.step(touches=(button,)),
             blender_with_its_lid_on.step(),
         ]
     )
@@ -270,22 +322,50 @@ def test_a_blender_button_pressed_and_released_meets_the_condition(
 def test_a_blender_button_pressed_and_never_released_does_not_meet_the_condition(
     blender_with_its_lid_on,
 ):
-    button = power_button_body(blender_with_its_lid_on)
+    button = power_button_touch(blender_with_its_lid_on)
 
     assert not blender_with_its_lid_on.is_met_after(
-        steps=[blender_with_its_lid_on.step(touched_bodies=frozenset({button}))]
+        steps=[blender_with_its_lid_on.step(touches=(button,))]
     )
 
 
 def test_a_blender_without_its_lid_does_not_meet_the_condition_however_pressed(
     blender_with_its_lid_on,
 ):
-    button = power_button_body(blender_with_its_lid_on)
+    button = power_button_touch(blender_with_its_lid_on)
     lift_the_blender_lid_off(blender_with_its_lid_on)
 
     assert not blender_with_its_lid_on.is_met_after(
         steps=[
-            blender_with_its_lid_on.step(touched_bodies=frozenset({button})),
+            blender_with_its_lid_on.step(touches=(button,)),
             blender_with_its_lid_on.step(),
+        ]
+    )
+
+
+def test_a_coffee_machine_start_button_touched_meets_the_condition(
+    coffee_machine_with_a_mug,
+):
+    button = start_button_touch(coffee_machine_with_a_mug, offset=np.zeros(3))
+
+    assert coffee_machine_with_a_mug.is_met_after(
+        steps=[
+            coffee_machine_with_a_mug.step(touches=(button,)),
+            coffee_machine_with_a_mug.step(),
+        ]
+    )
+
+
+def test_a_touch_on_the_coffee_machine_beside_its_start_button_does_not_meet_the_condition(
+    coffee_machine_with_a_mug,
+):
+    beside_the_button = start_button_touch(
+        coffee_machine_with_a_mug, offset=np.array([0.0, 0.0, 0.05])
+    )
+
+    assert not coffee_machine_with_a_mug.is_met_after(
+        steps=[
+            coffee_machine_with_a_mug.step(touches=(beside_the_button,)),
+            coffee_machine_with_a_mug.step(),
         ]
     )
