@@ -26,7 +26,7 @@ This README is what an agent (or a person) needs to take on more tasks in parall
 3. Claim it straight away: branch from `origin/hsr-robocasa-integration`, make an empty commit
    `Bootstrap <TaskName>`, push the branch and open the draft pull request, titled
    `HSR <TaskName> in the RoboCasa kitchen`.
-4. Change shared code (`robocasa_task.py`, `pressing.py`, `drawer_task.py`,
+4. Change shared code (`robocasa_task.py`, `pressing.py`, `drawer_task.py`, `pick_place_task.py`,
    `success_condition.py`) only where the task needs it, and say so in the pull request: other
    agents' tasks build on it. Rerun one seed of every task that uses what you changed.
 
@@ -99,7 +99,9 @@ Pick the base that matches what the robot has to do:
 
 | Base | Module | For | Examples |
 |---|---|---|---|
-| `HSRRoboCasaTask` | `robocasa_task.py` | anything; build the statechart yourself | `PickPlaceCounterToSink` |
+| `HSRRoboCasaTask` | `robocasa_task.py` | anything; build the statechart yourself | |
+| `HSRPickPlaceTask` | `pick_place_task.py` | taking the task's object and letting it go at a `goal_pose` | `PickPlaceCounterToSink` |
+| `HSRPickPlaceIntoContainerTask` | `pick_place_task.py` | setting the object down in or on the container RoboCasa adds | `PickPlaceSinkToCounter` |
 | `HSRDrawerTask` | `drawer_task.py` | opening or closing a drawer by its handle | `OpenDrawer`, `CloseDrawer` |
 | `HSRPressingTask` | `pressing.py` | moving the closed hand through placements against a fixture | `TurnOnToaster`, `TurnOnElectricKettle`, `CloseDishwasher` |
 | `HSRButtonPressingTask` | `pressing.py` | pressing and releasing one button | `TurnOnBlender`, `StartCoffeeMachine` |
