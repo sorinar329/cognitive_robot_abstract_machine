@@ -199,8 +199,8 @@ class HSRPressingTask(HSRRoboCasaTask, ABC):
     def build_statechart(self, *, context: StatechartContext) -> Statechart:
         """
         Park the arm, stand in line with :meth:`pressed_point`, close the hand, raise it
-        before the counter to the height of its first placement and move it through
-        :meth:`hand_placements`.
+        before the counter, or before its first placement if that is nearer, to the
+        height of that placement and move it through :meth:`hand_placements`.
         """
         world = context.world
         robot = context.require_extension(extension_type=RobotAccess).robot
@@ -211,11 +211,12 @@ class HSRPressingTask(HSRRoboCasaTask, ABC):
         counter_front = self.extent_along_heading(
             body=self.faced_fixture, world=world
         ).nearest
-        raised = first + (
+        raised = first + min(
+            0.0,
             counter_front
             - self.counter_clearance
             - fingers.max_z
-            - float(np.dot(first[:2], self.facing))
+            - float(np.dot(first[:2], self.facing)),
         ) * np.array([*self.facing, 0.0])
         statechart = Statechart(context=context)
         statechart.add_node(

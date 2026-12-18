@@ -246,7 +246,8 @@
    "code_reviewed_by_human": false
   },
   "CloseDishwasher": {
-   "status": "not_tried_yet",
+   "status": "claude_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check (2026-12-17), in 26-27 s headless: the closed fingers push the tilted-open door's panel, below its handle, shut along its arc in six turns. Not yet watched; code not yet reviewed.",
    "code_reviewed_by_human": false
   },
   "CloseDrawer": {
