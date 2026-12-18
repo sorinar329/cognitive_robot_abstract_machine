@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import subprocess
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -20,6 +20,9 @@ from semantic_digital_twin.adapters.robocasa_dataset.mujoco_compat import (
 with robocasa_version_assertions_relaxed():
     pytest.importorskip("robocasa", reason="robocasa is not installed")
 
+from coraplex.demonstrations import DemonstrationOutcome
+from coraplex.plans.executors import PlanOutcome
+from coraplex.plans.failures import MotionExceededSimulationTimeLimit
 from semantic_digital_twin.world import World
 
 from experiments.hsr_robocasa.exceptions import UnknownRunnableTaskError
@@ -141,9 +144,9 @@ def test_a_run_is_recorded_as_running_and_then_with_robocasas_verdict(tmp_path):
         outcome its run's record holds while the task runs.
         """
 
-        def run(self) -> World:
+        def attempt(self) -> DemonstrationOutcome:
             outcomes_while_running.append(folder.load().outcome)
-            return World()
+            return DemonstrationOutcome(world=World(), plan_outcome=PlanOutcome())
 
         def is_successful(self, *, world: World) -> bool:
             return True
@@ -158,3 +161,43 @@ def test_a_run_is_recorded_as_running_and_then_with_robocasas_verdict(tmp_path):
     assert outcomes_while_running == [RunOutcome.RUNNING]
     assert record.outcome == RunOutcome.SUCCEEDED
     assert folder.load() == record
+
+
+def test_a_run_whose_plan_failed_is_judged_by_robocasa_on_the_world_it_left(
+    tmp_path,
+):
+    """
+    A plan that stopped mid-way still leaves a world for RoboCasa to judge, and the run
+    is recorded with that verdict rather than left running.
+    """
+    left_world = World()
+    judged_worlds = []
+
+    @dataclass(kw_only=True)
+    class TaskWhosePlanFails(OpenDrawer):
+        """
+        A task whose plan fails without building a kitchen, and which RoboCasa does not
+        count as done.
+        """
+
+        def attempt(self) -> DemonstrationOutcome:
+            return DemonstrationOutcome(
+                world=left_world,
+                plan_outcome=PlanOutcome(
+                    failure=MotionExceededSimulationTimeLimit(time_limit=timedelta(0))
+                ),
+            )
+
+        def is_successful(self, *, world: World) -> bool:
+            judged_worlds.append(world)
+            return False
+
+    record = TaskRun(
+        task_type=TaskWhosePlanFails,
+        seed=0,
+        floor_standing_height_factor=HSRRoboCasaRobot.floor_standing_height_factor,
+        folder=RunFolder(directory=tmp_path),
+    ).perform()
+
+    assert judged_worlds == [left_world]
+    assert record.outcome == RunOutcome.FAILED
