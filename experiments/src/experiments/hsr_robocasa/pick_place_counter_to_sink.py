@@ -32,6 +32,12 @@ class PickPlaceCounterToSink(HSRPickPlaceTask):
     down on the near half of the sink's widest basin.
     """
 
+    grasp_pitch: float = np.pi / 3
+    """
+    As :attr:`HSRPickPlaceTask.grasp_pitch`, steep enough that the fingers keep hold of
+    small objects, such as a salt shaker, as they lift them.
+    """
+
     release_clearance: float = 0.1
     """
     As :attr:`HSRPickPlaceTask.release_clearance`, above the basin's floor: high enough

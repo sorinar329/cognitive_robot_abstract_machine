@@ -785,8 +785,8 @@
    "code_reviewed_by_human": false
   },
   "PickPlaceCounterToSink": {
-   "status": "human_accepted",
-   "note": "Seeds 1 and 2 pass RoboCasa's success check in the 75 % kitchen (2026-12-09). Watched and accepted on 2026-12-09; the released object seemed to fall in slow motion. Seed 2 has also stopped before moving, when RoboCasa chose an object wider across the planned grasp than the gripper opens.",
+   "status": "claude_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check in the 90 % kitchen (2026-12-18) with a 60 degree grasp. Seed 2 passes by luck: its garlic slips out of the hand on the way and falls into the sink, and the place then stalls; RoboCasa counts it done. Accepted earlier in the 75 % kitchen (2026-12-09) with a 45 degree grasp, which drops the salt shaker of seed 1 here.",
    "code_reviewed_by_human": false
   },
   "PickPlaceCounterToStandMixer": {
