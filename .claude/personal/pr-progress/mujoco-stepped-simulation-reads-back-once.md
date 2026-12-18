@@ -7,4 +7,4 @@
 - test_multi_sim passes (one needs fast_simplification, not installed); 18 stepped-simulation test modules: 160 passed, 50 skipped, one ROS timing flake that passes alone.
 
 ## Next
-- User discusses the api-break with semantic_digital_twin code owners (ichumuh, tomsch420, LucaKro) and opens it on cram2.
+- Opened by the user on cram2 as #1271 (fork #50 closed). Open: api-break label (none set yet) and the talk with the semantic_digital_twin code owners (ichumuh, tomsch420, LucaKro).
