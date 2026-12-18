@@ -246,8 +246,8 @@
    "code_reviewed_by_human": false
   },
   "CloseDishwasher": {
-   "status": "claude_accepted",
-   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check (2026-12-17), in 26-27 s headless: the closed fingers push the tilted-open door's panel, below its handle, shut along its arc in six turns. Not yet watched; code not yet reviewed.",
+   "status": "human_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check (2026-12-17), in 26-27 s headless: the closed fingers push the tilted-open door's panel, below its handle, shut along its arc in six turns. Not yet watched; code not yet reviewed. Demo watched and accepted on 2026-12-18; code not yet reviewed.",
    "code_reviewed_by_human": false
   },
   "CloseDrawer": {
@@ -256,8 +256,8 @@
    "code_reviewed_by_human": false
   },
   "CloseElectricKettleLid": {
-   "status": "claude_accepted",
-   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check (2026-12-18), in 20-22 s headless: the closed fingers push the open lid's upper face shut along its arc in six turns. Not yet watched; code not yet reviewed.",
+   "status": "human_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check (2026-12-18), in 20-22 s headless: the closed fingers push the open lid's upper face shut along its arc in six turns. Not yet watched; code not yet reviewed. Demo watched and accepted on 2026-12-18; code not yet reviewed.",
    "code_reviewed_by_human": false
   },
   "CloseFridge": {
@@ -277,8 +277,8 @@
    "code_reviewed_by_human": false
   },
   "CloseStandMixerHead": {
-   "status": "claude_accepted",
-   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check (2026-12-18), in 23-24 s headless: the closed fingers push the tilted-up head down shut along its arc in six turns. Not yet watched; code not yet reviewed.",
+   "status": "human_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check (2026-12-18), in 23-24 s headless: the closed fingers push the tilted-up head down shut along its arc in six turns. Not yet watched; code not yet reviewed. Demo watched and accepted on 2026-12-18; code not yet reviewed.",
    "code_reviewed_by_human": false
   },
   "CloseToasterOvenDoor": {
@@ -663,8 +663,8 @@
    "code_reviewed_by_human": false
   },
   "OpenElectricKettleLid": {
-   "status": "claude_accepted",
-   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check (2026-12-18), in 20-21 s headless: one closed fingertip presses the button on the handle, and the kitchen's kettle swings the lid open as RoboCasa's does. Not yet watched; code not yet reviewed.",
+   "status": "human_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check (2026-12-18), in 20-21 s headless: one closed fingertip presses the button on the handle, and the kitchen's kettle swings the lid open as RoboCasa's does. Not yet watched; code not yet reviewed. Demo watched and accepted on 2026-12-18; code not yet reviewed.",
    "code_reviewed_by_human": false
   },
   "OpenFridge": {
@@ -819,8 +819,8 @@
    "code_reviewed_by_human": false
   },
   "PickPlaceSinkToCounter": {
-   "status": "claude_accepted",
-   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check in the 90 % kitchen (2026-12-18): broccoli, lemon wedge and mango from the sink onto the plate. Needs the position servo fix of #72 for the fingers to open.",
+   "status": "human_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check in the 90 % kitchen (2026-12-18): broccoli, lemon wedge and mango from the sink onto the plate. Needs the position servo fix of #72 for the fingers to open. Demo watched and accepted on 2026-12-18; code not yet reviewed.",
    "code_reviewed_by_human": false
   },
   "PickPlaceStoveToCounter": {
@@ -1281,8 +1281,8 @@
    "code_reviewed_by_human": false
   },
   "StartCoffeeMachine": {
-   "status": "claude_accepted",
-   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check in the 90 % kitchen (2026-12-17), in 20-22 s headless, replayed over the whole run: the closed fingers, one above the other to fit beside the machine's body, press the lower start button, and the hand ends 20 cm away. Not yet watched; code not yet reviewed.",
+   "status": "human_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check in the 90 % kitchen (2026-12-17), in 20-22 s headless, replayed over the whole run: the closed fingers, one above the other to fit beside the machine's body, press the lower start button, and the hand ends 20 cm away. Not yet watched; code not yet reviewed. Demo watched and accepted on 2026-12-18; code not yet reviewed.",
    "code_reviewed_by_human": false
   },
   "StartElectricKettle": {
@@ -1404,8 +1404,8 @@
    "code_reviewed_by_human": false
   },
   "TurnOnElectricKettle": {
-   "status": "claude_accepted",
-   "note": "Seeds 0 and 1 pass RoboCasa's success check in the 90 % kitchen (2026-12-17), in about 20 s headless: the closed fingers slide in under the handle beside the kettle and press the switch down. Seed 2, with the kettle 6 cm deeper on the counter, stops: the hand rises about 9 mm while reaching in, touches the handle and ends 8 mm short. Not yet watched; code not yet reviewed.",
+   "status": "human_accepted",
+   "note": "Seeds 0 and 1 pass RoboCasa's success check in the 90 % kitchen (2026-12-17), in about 20 s headless: the closed fingers slide in under the handle beside the kettle and press the switch down. Seed 2, with the kettle 6 cm deeper on the counter, stops: the hand rises about 9 mm while reaching in, touches the handle and ends 8 mm short. Not yet watched; code not yet reviewed. Demo watched and accepted on 2026-12-18; code not yet reviewed.",
    "code_reviewed_by_human": false
   },
   "TurnOnMicrowave": {
