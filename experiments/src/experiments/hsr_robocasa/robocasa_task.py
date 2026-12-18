@@ -96,6 +96,11 @@ class TaskObject(StrEnum):
     The object the task moves.
     """
 
+    CONTAINER = "container_main"
+    """
+    The container the object is set down in or on, or taken from.
+    """
+
 
 # %% a RoboCasa task, performed by the HSR
 
@@ -246,9 +251,18 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
         The changes to :attr:`layout`'s fixtures that apply
         :attr:`floor_standing_height_factor`, in RoboCasa's format.
         """
-        kitchen_layout = RoboCasaLayout.from_layout_type(layout=self.layout)
-        return kitchen_layout.fixture_updates_for_counter_height(
-            counter_height=kitchen_layout.counter_height
+        return RoboCasaLayout.from_layout_type(
+            layout=self.layout
+        ).fixture_updates_for_counter_height(counter_height=self.counter_height)
+
+    @property
+    def counter_height(self) -> float:
+        """
+        How high the kitchen's lowest counters stand, in metres, once
+        :attr:`floor_standing_height_factor` lowered them.
+        """
+        return (
+            RoboCasaLayout.from_layout_type(layout=self.layout).counter_height
             * self.floor_standing_height_factor
         )
 
@@ -391,12 +405,16 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
         """
         The object the task moves.
         """
-        [moved] = [
-            body
-            for body in self.task.manipulated_objects
-            if body.name.name == TaskObject.OBJECT
+        return self.task_object(role=TaskObject.OBJECT)
+
+    def task_object(self, *, role: TaskObject) -> Body:
+        """
+        :return: The root body of the object RoboCasa added for ``role``.
+        """
+        [body] = [
+            body for body in self.task.manipulated_objects if body.name.name == role
         ]
-        return moved
+        return body
 
     @property
     def facing(self) -> np.ndarray:
