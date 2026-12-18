@@ -415,45 +415,68 @@ class MJCFParser(WorldModelParser):
         """
         Parse the joints of a Mujoco body and add them to the world.
 
+        MuJoCo turns a body by each of its joints in turn, so a body with several joints
+        becomes a chain: every joint but the last moves a frame of its own, named after the
+        body and the joint, and the last moves the body.
+
         :param mujoco_body: The Mujoco body whose joints to parse.
         """
-        for mujoco_joint in mujoco_body.joints:
-            self.parse_joint(
-                parent_name=mujoco_body.parent.name,
-                child_name=mujoco_body.name,
-                mujoco_joint=mujoco_joint,
-            )
+        parent_body = self.world.get_kinematic_structure_entity_by_name(
+            name=mujoco_body.parent.name
+        )
+        body = self.world.get_kinematic_structure_entity_by_name(name=mujoco_body.name)
+        parent_T_body = self.parent_to_body_transform(mujoco_body=mujoco_body)
         if len(mujoco_body.joints) == 0:
-            body_pos = mujoco_body.pos
-            body_quat = mujoco_body.quat
-            body_quat /= numpy.linalg.norm(body_quat)
-            frame_to_body_transform = (
-                HomogeneousTransformationMatrix3Dimensional.from_xyz_quaternion(
-                    pos_x=body_pos[0],
-                    pos_y=body_pos[1],
-                    pos_z=body_pos[2],
-                    quat_w=body_quat[0],
-                    quat_x=body_quat[1],
-                    quat_y=body_quat[2],
-                    quat_z=body_quat[3],
-                )
-            )
-            parent_body_to_child_body_transform = (
-                self._compose_frame_chain(entity=mujoco_body) @ frame_to_body_transform
-            )
-            parent_body = self.world.get_kinematic_structure_entity_by_name(
-                name=mujoco_body.parent.name
-            )
-            child_body = self.world.get_kinematic_structure_entity_by_name(
-                name=mujoco_body.name
-            )
             self.world.add_connection(
                 connection=FixedConnection(
                     parent=parent_body,
-                    child=child_body,
-                    parent_T_connection_expression=parent_body_to_child_body_transform,
+                    child=body,
+                    parent_T_connection_expression=parent_T_body,
                 )
             )
+            return
+        *leading_joints, last_joint = mujoco_body.joints
+        for mujoco_joint in leading_joints:
+            joint_frame = Body(
+                name=PrefixedName(name=f"{mujoco_body.name}_{mujoco_joint.name}_frame")
+            )
+            self.world.add_kinematic_structure_entity(
+                kinematic_structure_entity=joint_frame
+            )
+            self.parse_joint(
+                parent=parent_body,
+                child=joint_frame,
+                parent_T_body=parent_T_body,
+                mujoco_joint=mujoco_joint,
+            )
+            parent_body = joint_frame
+            parent_T_body = HomogeneousTransformationMatrix3Dimensional()
+        self.parse_joint(
+            parent=parent_body,
+            child=body,
+            parent_T_body=parent_T_body,
+            mujoco_joint=last_joint,
+        )
+
+    def parent_to_body_transform(
+        self, *, mujoco_body: mujoco.MjsBody
+    ) -> HomogeneousTransformationMatrix3Dimensional:
+        """
+        :param mujoco_body: The Mujoco body.
+        :return: The pose of the body in its parent body's frame with every joint at zero,
+            through any ``<frame>`` wrappers between them.
+        """
+        body_quat = mujoco_body.quat / numpy.linalg.norm(mujoco_body.quat)
+        frame_T_body = HomogeneousTransformationMatrix3Dimensional.from_xyz_quaternion(
+            pos_x=mujoco_body.pos[0],
+            pos_y=mujoco_body.pos[1],
+            pos_z=mujoco_body.pos[2],
+            quat_w=body_quat[0],
+            quat_x=body_quat[1],
+            quat_y=body_quat[2],
+            quat_z=body_quat[3],
+        )
+        return self._compose_frame_chain(entity=mujoco_body) @ frame_T_body
 
     def _resolve_primitive_texture(
         self, *, mujoco_geom: mujoco.MjsGeom
@@ -639,110 +662,78 @@ class MJCFParser(WorldModelParser):
     def parse_joint(
         self,
         *,
-        parent_name: str,
-        child_name: str,
-        mujoco_joint: mujoco.MjsJoint | None = None,
-    ):
+        parent: Body,
+        child: Body,
+        parent_T_body: HomogeneousTransformationMatrix3Dimensional,
+        mujoco_joint: mujoco.MjsJoint,
+    ) -> None:
         """
-        Parse a Mujoco joint and add it to the world.
+        Parse a Mujoco joint and add the connection it makes to the world.
 
-        :param parent_name: The name of the parent body.
-        :param child_name: The name of the child body.
-        :param mujoco_joint: The Mujoco joint to parse. If None, a fixed connection is
-            created.
+        :param parent: The body the joint is attached to.
+        :param child: The body or frame the joint moves.
+        :param parent_T_body: The pose, with the joint at zero, of the body whose
+            coordinates give the joint's anchor and axis, in the parent's frame.
+        :param mujoco_joint: The Mujoco joint to parse.
         """
-        parent_body = self.world.get_kinematic_structure_entity_by_name(
-            name=parent_name
+        body_T_joint = HomogeneousTransformationMatrix3Dimensional.from_xyz_quaternion(
+            pos_x=mujoco_joint.pos[0],
+            pos_y=mujoco_joint.pos[1],
+            pos_z=mujoco_joint.pos[2],
         )
-        child_body = self.world.get_kinematic_structure_entity_by_name(name=child_name)
-        if mujoco_joint is None:
-            connection = FixedConnection(parent=parent_body, child=child_body)
+        parent_T_joint = parent_T_body @ body_T_joint
+        if mujoco_joint.type == mujoco.mjtJoint.mjJNT_FREE:
+            connection = Connection6DoF.create_with_dofs(
+                world=self.world,
+                parent=parent,
+                child=child,
+                parent_T_connection_expression=parent_T_joint,
+            )
+            self.world.add_connection(connection=connection)
+            return
+        joint_axis = Vector3Dimensional(
+            mujoco_joint.axis[0], mujoco_joint.axis[1], mujoco_joint.axis[2]
+        )
+        # MuJoCo scales the axis to unit length when it compiles the model.
+        joint_axis.scale(a=1)
+        if mujoco_joint.type == mujoco.mjtJoint.mjJNT_HINGE:
+            screw_axis = ScrewAxisConnection.create_revolute_screw_axis(axis=joint_axis)
+        elif mujoco_joint.type == mujoco.mjtJoint.mjJNT_SLIDE:
+            screw_axis = ScrewAxisConnection.create_prismatic_screw_axis(
+                axis=joint_axis
+            )
         else:
-            mujoco_child_body = self.spec.body(child_name)
-            child_body_pos = mujoco_child_body.pos
-            child_body_quat = mujoco_child_body.quat
-            child_body_quat /= numpy.linalg.norm(child_body_quat)
-            frame_to_child_body_transform = (
-                HomogeneousTransformationMatrix3Dimensional.from_xyz_quaternion(
-                    pos_x=child_body_pos[0],
-                    pos_y=child_body_pos[1],
-                    pos_z=child_body_pos[2],
-                    quat_w=child_body_quat[0],
-                    quat_x=child_body_quat[1],
-                    quat_y=child_body_quat[2],
-                    quat_z=child_body_quat[3],
-                )
+            raise NotImplementedError(
+                f"Joint type {mujoco_joint.type} not implemented yet."
             )
-            parent_body_to_child_body_transform = (
-                self._compose_frame_chain(entity=mujoco_child_body)
-                @ frame_to_child_body_transform
+        connection = ScrewAxisConnection(
+            name=PrefixedName(name=mujoco_joint.name),
+            parent=parent,
+            child=child,
+            parent_T_connection_expression=parent_T_joint,
+            connection_T_child_expression=body_T_joint.inverse(),
+            raw_dof=self.parse_dof(mujoco_joint=mujoco_joint),
+            dynamics=JointDynamics(
+                armature=mujoco_joint.armature,
+                dry_friction=mujoco_joint.frictionloss,
+                damping=(
+                    mujoco_joint.damping
+                    if mujoco.mj_version() < 3007000
+                    else mujoco_joint.damping[0]
+                ),
+            ),
+            screw_axis=screw_axis,
+        )
+        connection.add_simulator_property(
+            simulator_property=MujocoJoint(
+                stiffness=(
+                    [mujoco_joint.stiffness]
+                    if mujoco.mj_version() < 3007000
+                    else mujoco_joint.stiffness.tolist()
+                ),
+                actuator_force_range=mujoco_joint.actfrcrange.tolist(),
             )
-            child_body_to_joint_transform = (
-                HomogeneousTransformationMatrix3Dimensional.from_xyz_quaternion(
-                    pos_x=mujoco_joint.pos[0],
-                    pos_y=mujoco_joint.pos[1],
-                    pos_z=mujoco_joint.pos[2],
-                )
-            )
-            parent_body_to_joint_transform = (
-                parent_body_to_child_body_transform @ child_body_to_joint_transform
-            )
-            if mujoco_joint.type == mujoco.mjtJoint.mjJNT_FREE:
-                connection = Connection6DoF.create_with_dofs(
-                    world=self.world,
-                    parent=parent_body,
-                    child=child_body,
-                    parent_T_connection_expression=parent_body_to_joint_transform,
-                )
-            else:
-                joint_to_child_body_transform = child_body_to_joint_transform.inverse()
-                joint_axis = Vector3Dimensional(
-                    mujoco_joint.axis[0], mujoco_joint.axis[1], mujoco_joint.axis[2]
-                )
-                # MuJoCo scales the axis to unit length when it compiles the model.
-                joint_axis.scale(a=1)
-                dof = self.parse_dof(mujoco_joint=mujoco_joint)
-                joint_dynamics = JointDynamics(
-                    armature=mujoco_joint.armature,
-                    dry_friction=mujoco_joint.frictionloss,
-                    damping=(
-                        mujoco_joint.damping
-                        if mujoco.mj_version() < 3007000
-                        else mujoco_joint.damping[0]
-                    ),
-                )
-                if mujoco_joint.type == mujoco.mjtJoint.mjJNT_HINGE:
-                    screw_axis = ScrewAxisConnection.create_revolute_screw_axis(
-                        axis=joint_axis
-                    )
-                elif mujoco_joint.type == mujoco.mjtJoint.mjJNT_SLIDE:
-                    screw_axis = ScrewAxisConnection.create_prismatic_screw_axis(
-                        axis=joint_axis
-                    )
-                else:
-                    raise NotImplementedError(
-                        f"Joint type {mujoco_joint.type} not implemented yet."
-                    )
-                connection = ScrewAxisConnection(
-                    name=PrefixedName(name=mujoco_joint.name),
-                    parent=parent_body,
-                    child=child_body,
-                    parent_T_connection_expression=parent_body_to_joint_transform,
-                    connection_T_child_expression=joint_to_child_body_transform,
-                    raw_dof=dof,
-                    dynamics=joint_dynamics,
-                    screw_axis=screw_axis,
-                )
-                connection.add_simulator_property(
-                    simulator_property=MujocoJoint(
-                        stiffness=(
-                            [mujoco_joint.stiffness]
-                            if mujoco.mj_version() < 3007000
-                            else mujoco_joint.stiffness.tolist()
-                        ),
-                        actuator_force_range=mujoco_joint.actfrcrange.tolist(),
-                    )
-                )
+        )
         self.world.add_connection(connection=connection)
 
     def parse_dof(self, *, mujoco_joint: mujoco.MjsJoint) -> DegreeOfFreedom:

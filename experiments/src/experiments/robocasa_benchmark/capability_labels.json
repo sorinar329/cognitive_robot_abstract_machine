@@ -1,0 +1,508 @@
+{
+ "AdjustHeat": [
+  "turning_knobs"
+ ],
+ "AdjustToasterOvenTemperature": [
+  "turning_knobs"
+ ],
+ "AdjustWaterTemperature": [
+  "turning_levers"
+ ],
+ "CheesyBread": [
+  "pick_and_place"
+ ],
+ "CloseBlenderLid": [
+  "pick_and_place",
+  "insertion"
+ ],
+ "CloseCabinet": [
+  "opening_and_closing_doors",
+  "reaching_wall_mounted_fixtures"
+ ],
+ "CloseDishwasher": [
+  "opening_and_closing_doors"
+ ],
+ "CloseDrawer": [
+  "opening_and_closing_drawers"
+ ],
+ "CloseElectricKettleLid": [
+  "opening_and_closing_doors"
+ ],
+ "CloseFridge": [
+  "opening_and_closing_doors"
+ ],
+ "CloseFridgeDrawer": [
+  "opening_and_closing_drawers"
+ ],
+ "CloseMicrowave": [
+  "opening_and_closing_doors"
+ ],
+ "CloseOven": [
+  "opening_and_closing_doors"
+ ],
+ "CloseStandMixerHead": [
+  "opening_and_closing_doors"
+ ],
+ "CloseToasterOvenDoor": [
+  "opening_and_closing_doors"
+ ],
+ "CoffeeServeMug": [
+  "pick_and_place"
+ ],
+ "CoffeeSetupMug": [
+  "pick_and_place"
+ ],
+ "CountertopCleanup": [
+  "reaching_wall_mounted_fixtures"
+ ],
+ "DropSponge": [
+  "pick_and_place"
+ ],
+ "DumpLeftovers": [
+  "pick_and_place",
+  "pouring"
+ ],
+ "JuiceFruitReamer": [
+  "moving_a_held_object_in_place"
+ ],
+ "LowerHeat": [
+  "turning_knobs"
+ ],
+ "MakeIcedCoffee": [
+  "pick_and_place"
+ ],
+ "MoveBowlAside": [
+  "pick_and_place"
+ ],
+ "MoveMugsAside": [
+  "pick_and_place"
+ ],
+ "NavigateKitchen": [],
+ "OpenBlenderLid": [
+  "pick_and_place"
+ ],
+ "OpenCabinet": [
+  "opening_and_closing_doors",
+  "reaching_wall_mounted_fixtures"
+ ],
+ "OpenDishwasher": [
+  "opening_and_closing_doors"
+ ],
+ "OpenDrawer": [
+  "opening_and_closing_drawers"
+ ],
+ "OpenElectricKettleLid": [
+  "pressing_buttons"
+ ],
+ "OpenFreezer": [
+  "opening_and_closing_doors"
+ ],
+ "OpenFridge": [
+  "opening_and_closing_doors"
+ ],
+ "OpenFridgeDrawer": [
+  "opening_and_closing_drawers"
+ ],
+ "OpenMicrowave": [
+  "opening_and_closing_doors"
+ ],
+ "OpenOven": [
+  "opening_and_closing_doors"
+ ],
+ "OpenStandMixerHead": [
+  "opening_and_closing_doors"
+ ],
+ "OpenToasterOvenDoor": [
+  "opening_and_closing_doors"
+ ],
+ "PackDessert": [
+  "pick_and_place"
+ ],
+ "PanTransfer": [
+  "pick_and_place",
+  "pouring"
+ ],
+ "Pick": [
+  "pick_and_place"
+ ],
+ "PickPlace": [
+  "pick_and_place"
+ ],
+ "PickPlaceCabinetToBowl": [
+  "pick_and_place",
+  "reaching_wall_mounted_fixtures"
+ ],
+ "PickPlaceCabinetToCabinet": [
+  "pick_and_place",
+  "reaching_wall_mounted_fixtures"
+ ],
+ "PickPlaceCabinetToCounter": [
+  "pick_and_place",
+  "reaching_wall_mounted_fixtures"
+ ],
+ "PickPlaceCabinetToDining": [
+  "pick_and_place",
+  "reaching_wall_mounted_fixtures"
+ ],
+ "PickPlaceCabinetToDrawer": [
+  "pick_and_place",
+  "reaching_wall_mounted_fixtures"
+ ],
+ "PickPlaceCabinetToPot": [
+  "pick_and_place",
+  "reaching_wall_mounted_fixtures"
+ ],
+ "PickPlaceCabinetToSink": [
+  "pick_and_place",
+  "reaching_wall_mounted_fixtures"
+ ],
+ "PickPlaceCabinetToStove": [
+  "pick_and_place",
+  "reaching_wall_mounted_fixtures"
+ ],
+ "PickPlaceCounterToBlender": [
+  "pick_and_place"
+ ],
+ "PickPlaceCounterToBowl": [
+  "pick_and_place"
+ ],
+ "PickPlaceCounterToCabinet": [
+  "pick_and_place",
+  "reaching_wall_mounted_fixtures"
+ ],
+ "PickPlaceCounterToContainer": [
+  "pick_and_place"
+ ],
+ "PickPlaceCounterToCounter": [
+  "pick_and_place"
+ ],
+ "PickPlaceCounterToCuttingBoard": [
+  "pick_and_place"
+ ],
+ "PickPlaceCounterToDining": [
+  "pick_and_place"
+ ],
+ "PickPlaceCounterToDishRack": [
+  "pick_and_place"
+ ],
+ "PickPlaceCounterToDishwasher": [
+  "pick_and_place"
+ ],
+ "PickPlaceCounterToDrawer": [
+  "pick_and_place"
+ ],
+ "PickPlaceCounterToFreezer": [
+  "pick_and_place"
+ ],
+ "PickPlaceCounterToFridge": [
+  "pick_and_place"
+ ],
+ "PickPlaceCounterToMicrowave": [
+  "pick_and_place"
+ ],
+ "PickPlaceCounterToOven": [
+  "pick_and_place"
+ ],
+ "PickPlaceCounterToSink": [
+  "pick_and_place"
+ ],
+ "PickPlaceCounterToStandMixer": [
+  "pick_and_place"
+ ],
+ "PickPlaceCounterToStove": [
+  "pick_and_place"
+ ],
+ "PickPlaceCounterToToasterOven": [
+  "pick_and_place"
+ ],
+ "PickPlaceCuttingBoardToCounter": [
+  "pick_and_place"
+ ],
+ "PickPlaceDiningToCabinet": [
+  "pick_and_place",
+  "reaching_wall_mounted_fixtures"
+ ],
+ "PickPlaceDiningToFridge": [
+  "pick_and_place"
+ ],
+ "PickPlaceDishRackToCabinet": [
+  "pick_and_place",
+  "reaching_wall_mounted_fixtures"
+ ],
+ "PickPlaceDrawerToCounter": [
+  "pick_and_place"
+ ],
+ "PickPlaceFreezerRackToRack": [
+  "pick_and_place"
+ ],
+ "PickPlaceFreezerToCounter": [
+  "pick_and_place"
+ ],
+ "PickPlaceFreezerToFridge": [
+  "pick_and_place"
+ ],
+ "PickPlaceFridgeDrawerToShelf": [
+  "pick_and_place"
+ ],
+ "PickPlaceFridgeShelfToDrawer": [
+  "pick_and_place"
+ ],
+ "PickPlaceFridgeShelfToShelf": [
+  "pick_and_place"
+ ],
+ "PickPlaceFridgeToBlender": [
+  "pick_and_place"
+ ],
+ "PickPlaceFridgeToBowl": [
+  "pick_and_place"
+ ],
+ "PickPlaceFridgeToCounter": [
+  "pick_and_place"
+ ],
+ "PickPlaceFridgeToDining": [
+  "pick_and_place"
+ ],
+ "PickPlaceFridgeToFreezer": [
+  "pick_and_place"
+ ],
+ "PickPlaceFridgeToMicrowave": [
+  "pick_and_place"
+ ],
+ "PickPlaceFridgeToSaucepan": [
+  "pick_and_place"
+ ],
+ "PickPlaceFridgeToStove": [
+  "pick_and_place"
+ ],
+ "PickPlaceFridgeToTray": [
+  "pick_and_place"
+ ],
+ "PickPlaceMicrowaveToCounter": [
+  "pick_and_place"
+ ],
+ "PickPlaceMicrowaveToDiningTable": [
+  "pick_and_place"
+ ],
+ "PickPlaceOvenToCounter": [
+  "pick_and_place"
+ ],
+ "PickPlacePotToSink": [
+  "pick_and_place"
+ ],
+ "PickPlaceSaucerToCoffee": [
+  "pick_and_place"
+ ],
+ "PickPlaceSinkToBowl": [
+  "pick_and_place"
+ ],
+ "PickPlaceSinkToCabinet": [
+  "pick_and_place",
+  "reaching_wall_mounted_fixtures"
+ ],
+ "PickPlaceSinkToCounter": [
+  "pick_and_place"
+ ],
+ "PickPlaceSinkToCuttingBoard": [
+  "pick_and_place"
+ ],
+ "PickPlaceSinkToDishRack": [
+  "pick_and_place"
+ ],
+ "PickPlaceSinkToPot": [
+  "pick_and_place"
+ ],
+ "PickPlaceSinkToSink": [
+  "pick_and_place"
+ ],
+ "PickPlaceSinkToTray": [
+  "pick_and_place"
+ ],
+ "PickPlaceStoveToBlender": [
+  "pick_and_place"
+ ],
+ "PickPlaceStoveToCounter": [
+  "pick_and_place"
+ ],
+ "PickPlaceStoveToDining": [
+  "pick_and_place"
+ ],
+ "PickPlaceStoveToSink": [
+  "pick_and_place"
+ ],
+ "PickPlaceStoveToStove": [
+  "pick_and_place"
+ ],
+ "PickPlaceToBowl": [
+  "pick_and_place"
+ ],
+ "PickPlaceToCuttingBoard": [
+  "pick_and_place"
+ ],
+ "PickPlaceToPlate": [
+  "pick_and_place"
+ ],
+ "PickPlaceToTray": [
+  "pick_and_place"
+ ],
+ "PickPlaceToTupperware": [
+  "pick_and_place"
+ ],
+ "PickPlaceToasterOvenToBowl": [
+  "pick_and_place"
+ ],
+ "PickPlaceToasterOvenToCounter": [
+  "pick_and_place"
+ ],
+ "PickPlaceToasterToCounter": [
+  "pick_and_place"
+ ],
+ "PickPlaceTrayToCounter": [
+  "pick_and_place"
+ ],
+ "PickUpSpatula": [
+  "pick_and_place"
+ ],
+ "PickUpSponge": [
+  "pick_and_place"
+ ],
+ "Place": [
+  "pick_and_place"
+ ],
+ "PlaceFoodInBowls": [
+  "pick_and_place",
+  "reaching_wall_mounted_fixtures"
+ ],
+ "PreheatOven": [
+  "turning_knobs"
+ ],
+ "PreheatPot": [
+  "turning_knobs"
+ ],
+ "PrepareCocktailStation": [
+  "reaching_wall_mounted_fixtures"
+ ],
+ "PrepareCoffee": [
+  "reaching_wall_mounted_fixtures"
+ ],
+ "PrepareDrinkStation": [
+  "reaching_wall_mounted_fixtures"
+ ],
+ "PressChicken": [
+  "moving_a_held_object_in_place"
+ ],
+ "PrewashFoodAssembly": [
+  "reaching_wall_mounted_fixtures"
+ ],
+ "RemoveBlenderLid": [
+  "pick_and_place"
+ ],
+ "RinseBowl": [
+  "pick_and_place"
+ ],
+ "RinseFish": [
+  "pick_and_place"
+ ],
+ "RinseTeapot": [
+  "pick_and_place"
+ ],
+ "RinseVegetable": [
+  "pick_and_place"
+ ],
+ "RinseVegetables": [
+  "pick_and_place"
+ ],
+ "RotatePan": [
+  "moving_a_held_object_in_place"
+ ],
+ "SanitizePrepCuttingBoard": [
+  "reaching_wall_mounted_fixtures"
+ ],
+ "SanitizeSink": [
+  "wiping"
+ ],
+ "ScrubBowl": [
+  "wiping"
+ ],
+ "ScrubCuttingBoard": [
+  "wiping"
+ ],
+ "ShakePan": [
+  "moving_a_held_object_in_place"
+ ],
+ "SimmerSauce": [
+  "turning_knobs"
+ ],
+ "SlideDishwasherRack": [
+  "opening_and_closing_drawers"
+ ],
+ "SlideOvenRack": [
+  "opening_and_closing_drawers"
+ ],
+ "SlideToasterOvenRack": [
+  "opening_and_closing_drawers"
+ ],
+ "SoakSponge": [
+  "pick_and_place"
+ ],
+ "StackCan": [
+  "pick_and_place",
+  "reaching_wall_mounted_fixtures"
+ ],
+ "StartCoffeeMachine": [
+  "pressing_buttons"
+ ],
+ "StirPot": [
+  "stirring"
+ ],
+ "StirVegetables": [
+  "stirring"
+ ],
+ "Tilt": [
+  "pouring"
+ ],
+ "TiltPan": [
+  "pouring"
+ ],
+ "TurnOffMicrowave": [
+  "pressing_buttons"
+ ],
+ "TurnOffSinkFaucet": [
+  "turning_levers"
+ ],
+ "TurnOffStove": [
+  "turning_knobs"
+ ],
+ "TurnOnBlender": [
+  "pressing_buttons"
+ ],
+ "TurnOnElectricKettle": [
+  "turning_levers"
+ ],
+ "TurnOnMicrowave": [
+  "pressing_buttons"
+ ],
+ "TurnOnSinkFaucet": [
+  "turning_levers"
+ ],
+ "TurnOnStandMixer": [
+  "turning_knobs"
+ ],
+ "TurnOnStove": [
+  "turning_knobs"
+ ],
+ "TurnOnToaster": [
+  "turning_levers"
+ ],
+ "TurnOnToasterOven": [
+  "turning_knobs"
+ ],
+ "TurnSinkSpout": [
+  "turning_levers"
+ ],
+ "WeighItem": [
+  "pick_and_place"
+ ],
+ "WipeTable": [
+  "wiping"
+ ]
+}

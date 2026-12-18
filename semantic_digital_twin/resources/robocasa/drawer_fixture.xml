@@ -1,0 +1,23 @@
+<?xml version="1.0" ?>
+<mujoco model="drawer_fixture">
+	<compiler angle="radian" autolimits="true"/>
+	<worldbody>
+		<body name="drawer_main" pos="0.0 0.0 0.7" quat="1.0 0.0 0.0 0.0">
+			<inertial mass="5.0" pos="0.0 0.0 0.0" quat="1.0 0.0 0.0 0.0" diaginertia="1.0 1.0 1.0"/>
+			<geom type="box" size="0.35 0.3 0.09" rgba="0.6 0.4 0.2 1.0" contype="1" conaffinity="1" group="3"/>
+			<body name="drawer_inner_box">
+				<inertial mass="1.0" pos="0.0 0.0 0.0" quat="1.0 0.0 0.0 0.0" diaginertia="0.1 0.1 0.1"/>
+				<joint name="drawer_slidejoint" type="slide" axis="0 1 0" range="-0.6 0"/>
+				<geom type="box" size="0.33 0.28 0.07" rgba="0.6 0.4 0.2 1.0" contype="1" conaffinity="1" group="3"/>
+				<body name="drawer_door_main" pos="0 -0.285 0">
+					<inertial mass="0.5" pos="0.0 0.0 0.0" quat="1.0 0.0 0.0 0.0" diaginertia="0.01 0.01 0.01"/>
+					<geom type="box" size="0.35 0.015 0.09" rgba="0.6 0.4 0.2 1.0" contype="1" conaffinity="1" group="3"/>
+					<body name="drawer_door_handle_main" pos="0 -0.036 0">
+						<inertial mass="0.1" pos="0.0 0.0 0.0" quat="1.0 0.0 0.0 0.0" diaginertia="0.01 0.01 0.01"/>
+						<geom type="box" size="0.1 0.01 0.01" rgba="0.1 0.1 0.1 1.0" contype="1" conaffinity="1" group="3"/>
+					</body>
+				</body>
+			</body>
+		</body>
+	</worldbody>
+</mujoco>

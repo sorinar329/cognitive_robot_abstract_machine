@@ -16,6 +16,7 @@ from krrood.ormatic.ormatic import ORMatic
 from krrood.ormatic.utils import classes_of_module
 import experiments.control_loop_experiments.control_loop_profiler
 import experiments.spatial_math_experiments.benchmark
+import experiments.hsr_robocasa.task_runs
 
 # benchmarking measures a running system instead of describing it
 ignored_classes = set(classes_of_module(experiments.control_loop_experiments.scenarios))
@@ -28,6 +29,8 @@ ignored_classes |= set(
 ignored_classes |= set(
     classes_of_module(experiments.spatial_math_experiments.benchmark)
 )
+# the HSR's run records are kept as JSON in their run folders, not in a database
+ignored_classes |= set(classes_of_module(experiments.hsr_robocasa.task_runs))
 
 # Create an ORMatic object with the classes to be mapped
 ormatic = ORMatic.from_package(

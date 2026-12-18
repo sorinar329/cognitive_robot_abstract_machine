@@ -1,0 +1,20 @@
+<?xml version="1.0" ?>
+<mujoco model="double_door_fixture">
+	<compiler angle="radian" autolimits="true"/>
+	<worldbody>
+		<body name="double_door_main" pos="0.0 0.0 0.5" quat="1.0 0.0 0.0 0.0">
+			<inertial mass="5.0" pos="0.0 0.0 0.0" quat="1.0 0.0 0.0 0.0" diaginertia="1.0 1.0 1.0"/>
+			<geom type="box" size="0.3 0.3 0.5" rgba="0.6 0.4 0.2 1.0" contype="1" conaffinity="1" group="3"/>
+			<body name="double_door_left_door" pos="-0.3 -0.3 0.0">
+				<inertial mass="1.0" pos="0.15 0.0 0.0" quat="1.0 0.0 0.0 0.0" diaginertia="0.1 0.1 0.1"/>
+				<joint name="double_door_leftdoorhinge" axis="0 0 1" range="-1.57 0"/>
+				<geom type="box" pos="0.15 0.0 0.0" size="0.15 0.01 0.5" rgba="0.6 0.4 0.2 1.0" contype="1" conaffinity="1" group="3"/>
+			</body>
+			<body name="double_door_right_door" pos="0.3 -0.3 0.0">
+				<inertial mass="1.0" pos="-0.15 0.0 0.0" quat="1.0 0.0 0.0 0.0" diaginertia="0.1 0.1 0.1"/>
+				<joint name="double_door_rightdoorhinge" axis="0 0 1" range="0 1.57"/>
+				<geom type="box" pos="-0.15 0.0 0.0" size="0.15 0.01 0.5" rgba="0.6 0.4 0.2 1.0" contype="1" conaffinity="1" group="3"/>
+			</body>
+		</body>
+	</worldbody>
+</mujoco>

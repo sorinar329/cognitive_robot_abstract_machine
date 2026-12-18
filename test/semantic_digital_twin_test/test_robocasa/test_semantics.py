@@ -1,3 +1,4 @@
+import pytest
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -21,9 +22,11 @@ from semantic_digital_twin.semantic_annotations.semantic_annotations import (
     Apple,
     Cabinet,
     Door,
+    Drawer,
     Handle,
     Microwave,
 )
+from semantic_digital_twin.world_description.connections import ActiveConnection1DOF
 
 ROBOCASA_RESOURCES_DIR = (
     Path(__file__).resolve().parents[3]
@@ -221,6 +224,94 @@ def test_attach_semantic_annotation_attaches_door_and_handle_sub_parts():
     # recording the part-whole relationship
     assert door_body.parent_connection.behaves_like_a_revolute_connection
     assert door_body.parent_kinematic_structure_entity == body
+
+
+def test_a_drawer_fixture_is_rooted_at_the_box_its_slide_moves():
+    """
+    RoboCasa's drawer fixture is a fixed frame with the sliding box below it, so the
+    drawer is the box the slide moves, not the fixed frame.
+    """
+    world = MJCFParser(
+        file_path=str(ROBOCASA_RESOURCES_DIR / "drawer_fixture.xml")
+    ).create_world()
+    body = world.get_body_by_name(name="drawer_main")
+    sliding_box = world.get_body_by_name(name="drawer_inner_box")
+
+    RoboCasaDatasetLoader()._attach_semantic_annotation(
+        world=world, body=body, category="drawer"
+    )
+
+    [drawer] = world.get_semantic_annotations_by_type(semantic_annotation_type=Drawer)
+    assert drawer.root == sliding_box
+
+
+def test_a_drawer_fixtures_handle_moves_with_its_slide():
+    """
+    The handle of a drawer fixture is pulled to open it, so it stays below the joint
+    that slides the drawer.
+    """
+    world = MJCFParser(
+        file_path=str(ROBOCASA_RESOURCES_DIR / "drawer_fixture.xml")
+    ).create_world()
+    body = world.get_body_by_name(name="drawer_main")
+    slide = world.get_connection_by_name(name="drawer_slidejoint")
+
+    RoboCasaDatasetLoader()._attach_semantic_annotation(
+        world=world, body=body, category="drawer"
+    )
+
+    [handle] = world.get_semantic_annotations_by_type(semantic_annotation_type=Handle)
+    assert (
+        handle.root.get_first_parent_connection_of_type(
+            connection_type=ActiveConnection1DOF
+        )
+        == slide
+    )
+
+
+def test_a_robocasa_drawer_is_parsed_closed_at_its_lower_limit():
+    """
+    RoboCasa closes a drawer at the upper end of its slide's range; a world closes it at
+    the lower end, so the slide is parsed reversed.
+    """
+    world = _parse_robosuite_mjcf(
+        MJCFParser(file_path=str(ROBOCASA_RESOURCES_DIR / "drawer_fixture.xml"))
+    )
+    limits = world.get_connection_by_name(name="drawer_slidejoint").dof.limits
+
+    assert (limits.lower.position, limits.upper.position) == pytest.approx((0.0, 0.6))
+
+
+def test_a_reversed_robocasa_drawer_still_slides_out_of_its_front():
+    """
+    Reversing the slide keeps the way the drawer moves: opening it moves its front the
+    way RoboCasa opening it does, away from the closed drawer's centre.
+    """
+    world = _parse_robosuite_mjcf(
+        MJCFParser(file_path=str(ROBOCASA_RESOURCES_DIR / "drawer_fixture.xml"))
+    )
+    slide = world.get_connection_by_name(name="drawer_slidejoint")
+    front = world.get_body_by_name(name="drawer_door_main")
+    closed_y = front.global_pose.to_np()[1, 3]
+
+    slide.position = slide.dof.limits.upper.position
+
+    assert front.global_pose.to_np()[1, 3] == pytest.approx(closed_y - 0.6)
+
+
+def test_only_the_robocasa_door_closed_at_its_upper_limit_is_reversed():
+    """
+    Of a pair of doors, RoboCasa closes the left one at the upper end of its hinge's
+    range and the right one at the lower end, as a world does.
+    """
+    world = _parse_robosuite_mjcf(
+        MJCFParser(file_path=str(ROBOCASA_RESOURCES_DIR / "double_door_fixture.xml"))
+    )
+    left = world.get_connection_by_name(name="double_door_leftdoorhinge").dof.limits
+    right = world.get_connection_by_name(name="double_door_rightdoorhinge").dof.limits
+
+    assert (left.lower.position, left.upper.position) == pytest.approx((0.0, 1.57))
+    assert (right.lower.position, right.upper.position) == pytest.approx((0.0, 1.57))
 
 
 def test_find_body_returns_none_for_missing_body():

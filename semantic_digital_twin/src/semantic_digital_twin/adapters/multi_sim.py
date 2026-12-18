@@ -1482,9 +1482,9 @@ class ContactCategories(IntFlag):
     """
     A set of MuJoCo's 32 contact categories, one bit each.
 
-    Only the first category has a name: MuJoCo puts every geom into it by default, so by
-    default every geom collides with every other one. Every other bit is a category of
-    the model's own choosing, so a mask may hold bits beyond the named ones.
+    MuJoCo puts every geom into :attr:`DEFAULT`, so by default every geom collides with
+    every other one. Every bit without a name is a category of the model's own choosing,
+    so a mask may hold bits beyond the named ones.
     """
 
     NONE = 0
@@ -1495,6 +1495,13 @@ class ContactCategories(IntFlag):
     DEFAULT = 1
     """
     The category MuJoCo puts every geom into unless told otherwise.
+    """
+
+    FIXTURE = 1 << 30
+    """
+    The category a fixture's geoms offer in place of :attr:`DEFAULT`. Every geom that
+    accepts :attr:`DEFAULT` accepts it too, except a fixture's, so fixtures never
+    collide with each other.
     """
 
 
@@ -2059,6 +2066,15 @@ class MujocoSingleJoint(MujocoConnectionJoints[ConnectionType]):
     named after the connection.
     """
 
+    @classproperty
+    def mimic_time_constant(cls) -> timedelta:
+        """
+        How fast the equality tying a mimic joint to the joint it follows pulls it back
+        when a load moves it off: two steps of the default step size, the fastest MuJoCo
+        resolves a constraint stably, so the joint stands where the world holds it.
+        """
+        return timedelta(milliseconds=2)
+
     def build(self, *, builder: MujocoBuilder) -> None:
         joint_props = MujocoJointConverter.convert(entity=self.connection)
         joint_name = self.element_names.element_name(entity=self.connection)
@@ -2074,6 +2090,10 @@ class MujocoSingleJoint(MujocoConnectionJoints[ConnectionType]):
             data = numpy.array(equality.data)
             data[: len(coefficients)] = coefficients
             equality.data = data
+            equality.solref = [
+                self.mimic_time_constant.total_seconds(),
+                equality.solref[1],
+            ]
         mujoco_joint = self.connection.get_simulator_property_of_type(
             property_type=MujocoJoint
         )
@@ -2967,6 +2987,7 @@ class MujocoBuilder(MultiSimBuilder):
 
     def _end_build(self, *, file_path: str) -> None:
         self._build_contact_exclusions()
+        self._build_fixture_contact_categories()
         self._build_equalities()
         self._build_tendons()
         self.spec.compile()
@@ -3589,6 +3610,57 @@ class MujocoBuilder(MultiSimBuilder):
                         body_to_robot=body_to_robot,
                         excluded=excluded,
                     )
+
+    def _build_fixture_contact_categories(self) -> None:
+        """
+        Keep the :attr:`fixtures` from colliding with each other, while every other body
+        still collides with them as before: a fixture's geoms offer
+        :attr:`ContactCategories.FIXTURE` in place of :attr:`ContactCategories.DEFAULT`,
+        and every other geom accepting :attr:`ContactCategories.DEFAULT` accepts both.
+        """
+        fixtures = self.fixtures
+        for body in self.world.bodies_with_collision:
+            for geom in self.body_spec_of(entity=body).geoms:
+                if body in fixtures and geom.contype & ContactCategories.DEFAULT:
+                    geom.contype = (
+                        geom.contype & ~ContactCategories.DEFAULT
+                    ) | ContactCategories.FIXTURE
+                elif body not in fixtures and (
+                    geom.conaffinity & ContactCategories.DEFAULT
+                ):
+                    geom.conaffinity |= ContactCategories.FIXTURE
+
+    @property
+    def fixtures(self) -> set[Body]:
+        """
+        The colliding bodies that stay where the scene puts them, moving at most on
+        joints nothing drives, such as a cabinet and its drawers: every body that no
+        free connection, no servo and no robot carries.
+        """
+        robot_bodies = set(self.world.robot_body_to_robot_mapping)
+        actuated_degree_of_freedom_ids = {
+            degree_of_freedom.id
+            for actuator in self.world.actuators
+            for degree_of_freedom in actuator.dofs
+        }
+        fixtures = set()
+        for body in self.world.bodies_with_collision:
+            chain = self.world.compute_chain_of_kinematic_structure_entities(
+                root=self.world.root, tip=body
+            )
+            if not any(
+                entity in robot_bodies
+                or isinstance(entity.parent_connection, Connection6DoF)
+                or {
+                    degree_of_freedom.id
+                    for degree_of_freedom in entity.parent_connection.dofs
+                }
+                & actuated_degree_of_freedom_ids
+                for entity in chain
+                if entity.parent_connection is not None
+            ):
+                fixtures.add(body)
+        return fixtures
 
     def _exclude_robot_contact(
         self,
@@ -4687,7 +4759,10 @@ class MujocoSynchronizer(MultiSimSynchronizer):
     ) -> None:
         """
         Move the set point of every position servo by as much as the world's position of
-        its degree of freedom was commanded to move since the last notification.
+        its degree of freedom was commanded to move since the last notification, but
+        never past the degree of freedom's position limits, which the servo's actuator
+        is clamped to: a joint held back by what it pushes against then moves back as
+        soon as it is commanded back.
 
         :param positions: The current ``world.state`` positions.
         :param previous_positions: The positions as of the last notification.
@@ -4700,10 +4775,13 @@ class MujocoSynchronizer(MultiSimSynchronizer):
             index = state_index[degree_of_freedom.id]
             set_point = self._position_set_points.get(
                 degree_of_freedom.id, previous_positions[index]
-            )
-            self._position_set_points[degree_of_freedom.id] = float(
-                set_point + positions[index] - previous_positions[index]
-            )
+            ) + float(positions[index] - previous_positions[index])
+            limits = degree_of_freedom.limits
+            if limits.lower.position is not None and limits.upper.position is not None:
+                set_point = min(
+                    max(set_point, limits.lower.position), limits.upper.position
+                )
+            self._position_set_points[degree_of_freedom.id] = float(set_point)
 
     def _actuator_names_by_degree_of_freedom(self) -> dict[Any, str]:
         """
@@ -4894,25 +4972,9 @@ class MujocoSynchronizer(MultiSimSynchronizer):
 
     def _sim_to_world(self) -> None:
         """
-        Copy ``_mj_data.qpos`` back into ``world.state``.
-
-        Called by :meth:`physics_simulators.base_simulator.BaseSimulator.step`
-        on the physics thread after every ``mj_step``. Throttled to
-        ``sync_rate_hz`` wall-clock Hz. The sibling state-change callback is
-        paused across the write so our own ``notify_state_change`` does not
-        echo back into :meth:`_on_state_change`.
-
-        The whole pull runs under ``World._world_lock``. ``WorldState`` takes
-        that lock per accessor, so holding it only for the individual writes
-        would let a writer thread land in the middle of this pull: the pose it
-        just wrote gets overwritten here with the pre-write qpos values, and
-        the notification that would have pushed that pose into MuJoCo is
-        swallowed by the ``pause()`` below. The write is then lost without a
-        trace, because the closing ``update_previous_world_state`` rebases the
-        diff baseline onto what this pull just wrote. ``_world_lock`` is the
-        outermost lock in the codebase -- ``modify_world`` takes it before the
-        simulator's ``_model_lock`` -- so acquiring it here preserves that
-        order.
+        Copy the simulation's state into the world with
+        :meth:`copy_simulation_state_to_world`, at most ``sync_rate_hz`` times per
+        wall-clock second; called on the physics thread after every ``mj_step``.
         """
         if self.sync_rate_hz <= 0:
             return
@@ -4920,7 +4982,17 @@ class MujocoSynchronizer(MultiSimSynchronizer):
         if now - self._last_sync_time < 1.0 / self.sync_rate_hz:
             return
         self._last_sync_time = now
+        self.copy_simulation_state_to_world()
 
+    def copy_simulation_state_to_world(self) -> None:
+        """
+        Copy the simulation's joint positions into the world's state and notify the
+        world of the change, without echoing it back into the simulation. Holds
+        ``World._world_lock`` throughout, so a pose another thread writes meanwhile is
+        neither overwritten nor lost.
+        """
+        # _world_lock is the outermost lock: modify_world takes it before the
+        # simulator's _model_lock, so taking it first keeps that order.
         with self._world._world_lock:
             self._state_callback.pause()
             try:
@@ -5223,8 +5295,8 @@ class MujocoSim(MultiSim):
         """
         Start the simulation without a physics thread: the physics advances only in
         :meth:`step_simulation`, so a controller can drive the world between steps, in
-        lockstep with the physics, and reads the world back after every step rather
-        than at the synchronizer's throttled rate.
+        lockstep with the physics. The world holds the simulation's state after every
+        call of :meth:`step_simulation`, not between the physics steps it makes.
 
         Every servo is handed the position its joint currently holds in the world, so
         nothing rushes towards zero the moment the physics starts.
@@ -5233,14 +5305,15 @@ class MujocoSim(MultiSim):
         """
         if self.simulator.state == SimulatorState.RUNNING:
             raise SimulationAlreadyRunningError(world_name=self.world.root.name.name)
-        self.synchronizer.sync_rate_hz = MujocoSynchronizer.UNTHROTTLED_SYNC_RATE_HZ
+        self.synchronizer.sync_rate_hz = 0.0
         self.simulator.start(simulate_in_thread=False, render_in_thread=False)
         self.synchronizer.command_actuators_from_world_state()
 
     def step_simulation(self, *, duration: timedelta) -> None:
         """
         Advance the physics of a simulation started with
-        :meth:`start_stepped_simulation` and refresh the viewer.
+        :meth:`start_stepped_simulation`, copy its state into the world and refresh the
+        viewer.
 
         :param duration: How much simulated time to advance.
         :raises SimulationNotStartedError: If the simulation is not running.
@@ -5249,6 +5322,7 @@ class MujocoSim(MultiSim):
             raise SimulationNotStartedError(world_name=self.world.root.name.name)
         for _ in range(round(duration.total_seconds() / self.simulator.step_size)):
             self.simulator.step()
+        self.synchronizer.copy_simulation_state_to_world()
         self.simulator.render()
 
     def take_snapshot(self) -> MujocoSimulationSnapshot:
