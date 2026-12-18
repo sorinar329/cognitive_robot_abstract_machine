@@ -85,6 +85,11 @@ class FixtureReference(StrEnum):
     The drawer the task opens, closes, or takes an object from or puts one in.
     """
 
+    STOVE = "stove"
+    """
+    The stove the task puts an object on or takes one from.
+    """
+
 
 class TaskObject(StrEnum):
     """

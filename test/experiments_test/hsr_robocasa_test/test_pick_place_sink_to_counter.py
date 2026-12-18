@@ -1,7 +1,6 @@
 """
-Tests of :class:`~experiments.hsr_robocasa.pick_place_sink_to_counter.PickPlaceSinkToCounter`:
-the container it sets the food down on, where it lets the food go and how high it lifts
-the food out of the sink.
+Tests of :class:`PickPlaceSinkToCounter`: the container it sets the food down on, where
+it lets the food go and how high it lifts the food out of the sink.
 """
 
 from __future__ import annotations

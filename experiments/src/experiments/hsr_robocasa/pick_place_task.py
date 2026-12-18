@@ -29,6 +29,9 @@ from semantic_digital_twin.grasping.grasp_candidates import GraspCandidate
 from semantic_digital_twin.semantic_annotations.mixins import IsGraspable
 from semantic_digital_twin.world import World
 from semantic_digital_twin.world_description.geometry import VolumetricBoundingBox
+from semantic_digital_twin.world_description.shape_collection import (
+    BoundingBoxCollection,
+)
 from semantic_digital_twin.world_description.world_entity import Body
 
 from experiments.hsr_robocasa.robocasa_task import HSRRoboCasaTask, TaskObject
@@ -188,11 +191,21 @@ class HSRPickPlaceTask(HSRRoboCasaTask, ABC):
     @staticmethod
     def extent(*, body: Body) -> VolumetricBoundingBox:
         """
-        :return: The axis-aligned box the collision geometry of ``body`` occupies in its
-            world's frame.
+        :return: The axis-aligned box the collision geometry of ``body`` and of the
+            bodies it carries occupies in its world's frame.
         """
-        return body.collision.bounding_box_collection_in_frame(
-            reference_frame=body._world.root
+        world = body._world
+        return BoundingBoxCollection.merge_all(
+            collections=(
+                carried.collision.bounding_box_collection_in_frame(
+                    reference_frame=world.root
+                )
+                for carried in world.get_kinematic_structure_entities_of_branch(
+                    root=body
+                )
+                if isinstance(carried, Body) and carried.has_collision()
+            ),
+            reference_frame=world.root,
         ).bounding_box()
 
 
