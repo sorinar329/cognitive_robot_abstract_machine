@@ -4750,7 +4750,10 @@ class MujocoSynchronizer(MultiSimSynchronizer):
     ) -> None:
         """
         Move the set point of every position servo by as much as the world's position of
-        its degree of freedom was commanded to move since the last notification.
+        its degree of freedom was commanded to move since the last notification, but
+        never past the degree of freedom's position limits, which the servo's actuator
+        is clamped to: a joint held back by what it pushes against then moves back as
+        soon as it is commanded back.
 
         :param positions: The current ``world.state`` positions.
         :param previous_positions: The positions as of the last notification.
@@ -4763,10 +4766,13 @@ class MujocoSynchronizer(MultiSimSynchronizer):
             index = state_index[degree_of_freedom.id]
             set_point = self._position_set_points.get(
                 degree_of_freedom.id, previous_positions[index]
-            )
-            self._position_set_points[degree_of_freedom.id] = float(
-                set_point + positions[index] - previous_positions[index]
-            )
+            ) + float(positions[index] - previous_positions[index])
+            limits = degree_of_freedom.limits
+            if limits.lower.position is not None and limits.upper.position is not None:
+                set_point = min(
+                    max(set_point, limits.lower.position), limits.upper.position
+                )
+            self._position_set_points[degree_of_freedom.id] = float(set_point)
 
     def _actuator_names_by_degree_of_freedom(self) -> dict[Any, str]:
         """
