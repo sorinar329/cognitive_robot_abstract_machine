@@ -20,6 +20,7 @@ from semantic_digital_twin.world import World
 
 from experiments.hsr_robocasa.close_dishwasher import CloseDishwasher
 from experiments.hsr_robocasa.close_electric_kettle_lid import CloseElectricKettleLid
+from experiments.hsr_robocasa.close_stand_mixer_head import CloseStandMixerHead
 from experiments.hsr_robocasa.hinged_part_closing import (
     HSRHingedPartClosingTask,
     HSRLidClosingTask,
@@ -31,7 +32,7 @@ from experiments.hsr_robocasa.pressing import HandPlacement
 
 @pytest.fixture(
     scope="module",
-    params=[CloseDishwasher, CloseElectricKettleLid],
+    params=[CloseDishwasher, CloseElectricKettleLid, CloseStandMixerHead],
     ids=lambda task_type: task_type.__name__,
 )
 def closing_task(request) -> HSRHingedPartClosingTask:
