@@ -338,6 +338,26 @@ class HSRPressingTask(HSRRoboCasaTask, ABC):
             return np.column_stack([down, np.cross(forward, down), forward])
         return np.column_stack([np.cross(down, forward), down, forward])
 
+    def leading_extent(
+        self, *, box: VolumetricBoundingBox, direction: np.ndarray
+    ) -> float:
+        """
+        :param box: A box in the frame of the hand's tool.
+        :return: How far ``box`` reaches from the tool frame along the kitchen-frame
+            ``direction``, with the hand held as :meth:`pressing_hand_pose` holds it.
+        """
+        in_tool = self.hand_axes.T @ direction
+        return float(
+            sum(
+                max(lower * component, upper * component)
+                for lower, upper, component in zip(
+                    (box.min_x, box.min_y, box.min_z),
+                    (box.max_x, box.max_y, box.max_z),
+                    in_tool,
+                )
+            )
+        )
+
     def across(self, *, point: np.ndarray) -> np.ndarray:
         """
         :return: The part of the kitchen-frame ``point``'s x and y across

@@ -110,8 +110,12 @@ Then:
    probe the fixture's geometry in a scratch script before writing the task.
 2. Write tests first, in `test/experiments_test/hsr_robocasa_test/test_<task>.py`, at least that
    RoboCasa does not count the task as done at its start.
-3. Run seeds 0, 1 and 2 headless, and record the result in `task_attempts.json` (below).
-4. Lint with `krrood format <files>` and `krrood check <files>`, and follow `AGENTS.md`.
+3. If RoboCasa moves the fixture itself in its `update_state` (a lid springing open once a
+   button releases it, say), our simulation has to move it too: add a `FixtureMechanism` to
+   `fixture_mechanisms.py` and build it in `HSRRoboCasaTask.fixture_mechanisms_in`, as
+   `ElectricKettleLidRelease` does for the kettle's lid.
+4. Run seeds 0, 1 and 2 headless, and record the result in `task_attempts.json` (below).
+5. Lint with `krrood format <files>` and `krrood check <files>`, and follow `AGENTS.md`.
 
 ## Task statuses
 

@@ -18,7 +18,7 @@ from semantic_digital_twin.world import World
 from semantic_digital_twin.world_description.connections import ActiveConnection1DOF
 
 from experiments.hsr_robocasa.hinged_part_closing import HSRLidClosingTask
-from experiments.hsr_robocasa.turn_on_electric_kettle import ElectricKettlePart
+from experiments.hsr_robocasa.fixture_mechanisms import ElectricKettlePart
 
 # %% the task
 
