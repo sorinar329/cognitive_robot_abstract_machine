@@ -46,6 +46,9 @@ from semantic_digital_twin.world_description.geometry import (
     Mesh,
 )
 from krrood_image.color import Color
+from visualization_msgs.msg import Marker
+
+from ..test_geometry.test_shape import CYLINDER_FILE
 
 
 # %% transforms naming both frames
@@ -508,6 +511,31 @@ def test_a_mesh_turned_within_its_file_is_drawn_from_its_file_origin(
     marker = SemDTToRos2Converter.convert(data=mesh)
 
     assert marker.pose == PoseToRos2Converter.convert(data=mesh.file_origin.pose)
+
+
+def test_an_unevenly_scaled_mesh_turned_within_its_file_is_drawn_as_its_triangles(
+    cylinder_bot_world,
+):
+    """
+    No pose places the file of a mesh turned within it and scaled unevenly, so the
+    marker draws the mesh's own triangles where the mesh lies.
+    """
+    mesh = Mesh(
+        filename=str(CYLINDER_FILE),
+        origin=map_origin(cylinder_bot_world),
+        scale=Scale(x=0.5, y=0.6, z=0.7),
+        file_T_mesh=HomogeneousTransformationMatrix3Dimensional.from_xyz_quaternion(
+            pos_x=0.01, quat_w=0.5**0.5, quat_x=0.5**0.5
+        ),
+    )
+
+    marker = SemDTToRos2Converter.convert(data=mesh)
+
+    assert marker.type == Marker.TRIANGLE_LIST
+    assert marker.pose == PoseToRos2Converter.convert(data=mesh.origin.pose)
+    assert [(point.x, point.y, point.z) for point in marker.points] == pytest.approx(
+        [tuple(vertex) for vertex in mesh.mesh.vertices[mesh.mesh.faces].reshape(-1, 3)]
+    )
 
 
 # %% nothing converts the given object
