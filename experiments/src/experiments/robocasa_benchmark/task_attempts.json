@@ -818,7 +818,8 @@
    "code_reviewed_by_human": false
   },
   "PickPlaceStoveToCounter": {
-   "status": "not_tried_yet",
+   "status": "failed",
+   "note": "Tried 2026-12-18 in the 90 % kitchen with the plan of PickPlaceCounterToStove (#73) run backwards: seed 2, its food in a pan on a front burner, passes RoboCasa's success check; seeds 0 and 1 put the food in a pan on a back burner, 42 cm beyond the counter. There the fingers, coming in at 45 degrees, catch on the pan's wall, and steeper grasps drive the arm lift into its upper limit.",
    "code_reviewed_by_human": false
   },
   "PickPlaceToasterOvenToCounter": {
