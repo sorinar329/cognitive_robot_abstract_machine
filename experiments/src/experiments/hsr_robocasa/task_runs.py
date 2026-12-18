@@ -5,6 +5,8 @@ the repository: which task, seed and kitchen, from which commit, and RoboCasa's 
 
 from __future__ import annotations
 
+import logging
+
 import json
 import subprocess
 from dataclasses import dataclass, field, replace
@@ -301,7 +303,8 @@ class TaskRun:
 
     def perform(self) -> RunRecord:
         """
-        Perform the task and record RoboCasa's verdict on it.
+        Perform the task and record RoboCasa's verdict on it, on the world the plan
+        left also if the plan failed.
 
         :return: The run's final record.
         """
@@ -324,7 +327,15 @@ class TaskRun:
                 else None
             ),
         )
-        succeeded = task.is_successful(world=task.run())
+        outcome = task.attempt()
+        if not outcome.plan_outcome.succeeded:
+            logging.getLogger(__name__).warning(
+                "The plan of %s, seed %s, failed: %s",
+                record.task_name,
+                record.seed,
+                outcome.plan_outcome.failure,
+            )
+        succeeded = task.is_successful(world=outcome.world)
         record = replace(
             record,
             outcome=RunOutcome.SUCCEEDED if succeeded else RunOutcome.FAILED,

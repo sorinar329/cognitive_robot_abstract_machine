@@ -361,6 +361,35 @@ def test_a_simulated_plan_is_given_up_on_at_the_time_limit_of_its_demonstration(
     assert error.value.time_limit == demonstration.simulation_time_per_action
 
 
+def test_an_attempt_reports_why_its_plan_failed_instead_of_raising(cylinder_bot_world):
+    demonstration = RecordingDemonstration(
+        world=cylinder_bot_world,
+        used_robot=MinimalRobot,
+        simulation_time_per_action=timedelta(0),
+    )
+
+    outcome = demonstration.attempt()
+
+    assert isinstance(outcome.plan_outcome.failure, MotionExceededSimulationTimeLimit)
+
+
+def test_an_attempt_whose_plan_failed_returns_the_world_it_acted_on(
+    cylinder_bot_world,
+):
+    """
+    The world is left as the failed plan left it, so what the plan did can be judged.
+    """
+    demonstration = RecordingDemonstration(
+        world=cylinder_bot_world,
+        used_robot=MinimalRobot,
+        simulation_time_per_action=timedelta(0),
+    )
+
+    outcome = demonstration.attempt()
+
+    assert outcome.world is cylinder_bot_world
+
+
 # %% physical simulation
 
 
