@@ -42,6 +42,11 @@ class ElectricKettlePart(StrEnum):
     The slide the switch moves down along, towards its upper limit.
     """
 
+    LID_JOINT = "lid_joint"
+    """
+    The hinge of the lid, shut at its lower limit.
+    """
+
 
 # %% the task
 

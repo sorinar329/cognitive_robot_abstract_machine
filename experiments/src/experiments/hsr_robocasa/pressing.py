@@ -319,20 +319,24 @@ class HSRPressingTask(HSRRoboCasaTask, ABC):
             :attr:`finger_spread` says: side by side with the tool frame's x axis
             pointing down, or one above the other with its y axis pointing down.
         """
-        down = np.array([0.0, 0.0, -1.0])
-        forward = np.array([*self.facing, 0.0])
         world_T_hand = np.eye(4)
-        if self.finger_spread == FingerSpread.SIDE_BY_SIDE:
-            world_T_hand[:3, 0] = down
-            world_T_hand[:3, 1] = np.cross(forward, down)
-        else:
-            world_T_hand[:3, 0] = np.cross(down, forward)
-            world_T_hand[:3, 1] = down
-        world_T_hand[:3, 2] = forward
+        world_T_hand[:3, :3] = self.hand_axes
         world_T_hand[:3, 3] = position
         return HomogeneousTransformationMatrix3Dimensional(
             world_T_hand, reference_frame=world.root
         ).pose
+
+    @property
+    def hand_axes(self) -> np.ndarray:
+        """
+        The x, y and z axes of the pressing hand's tool frame, as the columns of a
+        rotation matrix in the kitchen's frame; see :meth:`pressing_hand_pose`.
+        """
+        down = np.array([0.0, 0.0, -1.0])
+        forward = np.array([*self.facing, 0.0])
+        if self.finger_spread == FingerSpread.SIDE_BY_SIDE:
+            return np.column_stack([down, np.cross(forward, down), forward])
+        return np.column_stack([np.cross(down, forward), down, forward])
 
     def across(self, *, point: np.ndarray) -> np.ndarray:
         """
