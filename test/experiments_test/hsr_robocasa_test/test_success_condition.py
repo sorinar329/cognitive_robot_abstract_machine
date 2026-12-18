@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import mujoco
 import numpy as np
 import pytest
 from typing_extensions import Any
@@ -92,6 +93,54 @@ class ComposedTask:
             )
         )
 
+    def set_placed_object_above_the_container(self, *, gap: float) -> None:
+        """
+        Set the placed object over the origin of the container RoboCasa adds, the
+        nearest of its geoms ``gap`` above the container's in RoboCasa's environment.
+        """
+        container = self.task.world.get_body_by_name(name=TaskObject.CONTAINER)
+        world_T_object = self.placed_object.global_pose.to_np()
+        world_T_object[:3, 3] = container.global_pose.to_np()[:3, 3] + [0.0, 0.0, 0.2]
+        for _ in range(20):
+            self.placed_object.parent_connection.origin = (
+                HomogeneousTransformationMatrix3Dimensional(
+                    world_T_object, reference_frame=self.task.world.root
+                )
+            )
+            world_T_object[2, 3] -= self.placed_object_gap_to_the_container() - gap
+
+    def placed_object_gap_to_the_container(self) -> float:
+        """
+        :return: How far the placed object's geoms lie from the container's in
+            RoboCasa's environment, once it took the world's current state.
+        """
+        RoboCasaSuccessCondition(environment=self.environment).take(step=self.step())
+        model, data = self.environment.sim.model, self.environment.sim.data
+        return min(
+            mujoco.mj_geomDistance(
+                model._model, data._data, object_geom, geom, 1.0, None
+            )
+            for object_geom in self.contact_geoms(body_name=TaskObject.OBJECT)
+            for geom in self.contact_geoms(body_name=TaskObject.CONTAINER)
+        )
+
+    def contact_geoms(self, *, body_name: str) -> list[int]:
+        """
+        :return: The ids of the geoms RoboCasa checks contacts of for its object whose
+            body is named ``body_name``.
+        """
+        model = self.environment.sim.model
+        body = model.body_name2id(body_name)
+        [name] = [
+            name
+            for name, body_id in self.environment.obj_body_id.items()
+            if body_id == body
+        ]
+        return [
+            model.geom_name2id(geom)
+            for geom in self.environment.objects[name].contact_geoms
+        ]
+
     def step(self, *, touches: tuple[HandTouch, ...] = ()) -> RoboCasaStep:
         """
         :return: The step holding the world's current state, the robot's hand at the
@@ -150,6 +199,28 @@ def counter_to_sink() -> ComposedTask:
         layout_id=LayoutType.LAYOUT001,
         style_id=StyleType.STYLE001,
         seed=1,
+    )
+    return ComposedTask(
+        environment=environment,
+        task=loader.load_task_from_environment(environment=environment),
+    )
+
+
+@pytest.fixture
+def sink_to_counter() -> ComposedTask:
+    """
+    A PickPlaceSinkToCounter scene, with its object still in the sink.
+    """
+    from robocasa.models.scenes.scene_registry import LayoutType, StyleType
+
+    loader = RoboCasaDatasetLoader()
+    if not loader.directory.exists():
+        pytest.skip("RoboCasa assets not downloaded.")
+    environment = loader.build_task_environment(
+        task_name="PickPlaceSinkToCounter",
+        layout_id=LayoutType.LAYOUT001,
+        style_id=StyleType.STYLE001,
+        seed=0,
     )
     return ComposedTask(
         environment=environment,
@@ -292,6 +363,32 @@ def test_an_object_in_the_sink_with_the_hand_at_it_does_not_meet_the_condition(
     counter_to_sink.move_object_into_the_sink()
 
     assert not counter_to_sink.is_met(hand=counter_to_sink.placed_object)
+
+
+def test_an_object_resting_a_hair_above_its_container_meets_the_condition(
+    sink_to_counter,
+):
+    """
+    A state read from another simulation can leave a body resting on another a hair
+    above it, where RoboCasa's own simulation would have them touch.
+    """
+    tolerance = RoboCasaSuccessCondition(
+        environment=sink_to_counter.environment
+    ).contact_tolerance
+    sink_to_counter.set_placed_object_above_the_container(gap=tolerance / 2)
+
+    assert sink_to_counter.is_met(hand=sink_to_counter.task.world.root)
+
+
+def test_an_object_held_above_its_container_does_not_meet_the_condition(
+    sink_to_counter,
+):
+    tolerance = RoboCasaSuccessCondition(
+        environment=sink_to_counter.environment
+    ).contact_tolerance
+    sink_to_counter.set_placed_object_above_the_container(gap=2 * tolerance)
+
+    assert not sink_to_counter.is_met(hand=sink_to_counter.task.world.root)
 
 
 def test_a_toaster_lever_pushed_to_the_end_of_its_slide_meets_the_condition(

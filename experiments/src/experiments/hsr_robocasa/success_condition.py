@@ -313,6 +313,12 @@ class RoboCasaSuccessCondition:
     the steps leave them in.
     """
 
+    contact_tolerance: float = 1e-4
+    """
+    How far apart, in metres, two geoms may lie and still touch: a state read from
+    another simulation can leave a body resting on another a hair above it.
+    """
+
     def is_met(self, *, world: World, hand: KinematicStructureEntity) -> bool:
         """
         :param world: The world the task was loaded into, in the state to judge.
@@ -337,8 +343,11 @@ class RoboCasaSuccessCondition:
     def take(self, *, step: RoboCasaStep) -> None:
         """
         Bring the environment into the state of ``step`` and let its fixtures update
-        their state, RoboCasa's robot's gripper touching what ``step``'s hand touches.
+        their state, RoboCasa's robot's gripper touching what ``step``'s hand touches
+        and geoms within :attr:`contact_tolerance` of each other touching.
         """
+        model = self.environment.sim.model
+        model.geom_margin[:] = np.maximum(model.geom_margin, self.contact_tolerance)
         positions = self.environment.sim.data.qpos
         for address, value in step.positions.items():
             positions[address] = value
