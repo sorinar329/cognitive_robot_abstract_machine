@@ -1,12 +1,14 @@
 PR: https://github.com/sorinar329/cognitive_robot_abstract_machine/pull/68 (HSR PickPlaceSinkToCounter, draft into hsr-robocasa-integration)
 
 Plan
-- Move the pick-and-place steps of PickPlaceCounterToSink into a shared base class
-- PickPlaceSinkToCounter on it: take the food from the sink, set it into the container on the counter
-- Tests first; seeds 0, 1, 2 headless through run_task; record in task_attempts.json
+- Shared base HSRPickPlaceTask (pick_place_task.py) + HSRPickPlaceIntoContainerTask; PickPlaceCounterToSink moved onto it
+- PickPlaceSinkToCounter: food from the sink onto the container on the counter
+- Seeds 0, 1, 2 headless through run_task; record in task_attempts.json; rerun one CounterToSink seed
 
 Done
-- Machine set up (venv hsr-robocasa-env, worktree in the scratchpad), task claimed
+- Machine set up; task claimed; ORM clash split out as PR #71
+- Base classes, task, 5 tests written (pass); pick-up lifts the object above the counter (lift_clearance)
 
 Next
-- Probe the scene (sink basin, container) and write the tests
+- First seeds: 1, 2 stuck driving with the food still in the basin (fixed by the lift), 0 stuck in the pick; trying a top-down grasp
+- Known baseline: CounterToSink fails all seeds on integration here (seed 0: RViz marker crash on an unevenly scaled mesh, core bug; 1, 2: place stalls)
