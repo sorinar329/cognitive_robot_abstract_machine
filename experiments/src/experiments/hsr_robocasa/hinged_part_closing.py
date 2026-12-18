@@ -86,7 +86,7 @@ class HSRHingedPartClosingTask(HSRPressingTask, ABC):
                 position=self.pushed_point_at(opening=opening, world=world)
                 - (
                     self.approach_distance
-                    + self.leading_extent(fingers=fingers, direction=first_direction)
+                    + self.leading_extent(box=fingers, direction=first_direction)
                 )
                 * first_direction,
                 touches_the_appliance=False,
@@ -99,10 +99,7 @@ class HSRHingedPartClosingTask(HSRPressingTask, ABC):
             placements.append(
                 HandPlacement(
                     position=self.pushed_point_at(opening=step_opening, world=world)
-                    - (
-                        self.leading_extent(fingers=fingers, direction=direction)
-                        - depth
-                    )
+                    - (self.leading_extent(box=fingers, direction=direction) - depth)
                     * direction,
                     touches_the_appliance=True,
                 )
@@ -148,27 +145,6 @@ class HSRHingedPartClosingTask(HSRPressingTask, ABC):
             opening=closer, world=world
         ) - self.pushed_point_at(opening=closer + self.closing_turn, world=world)
         return movement / np.linalg.norm(movement)
-
-    def leading_extent(
-        self, *, fingers: VolumetricBoundingBox, direction: np.ndarray
-    ) -> float:
-        """
-        :return: How far the closed fingers reach from their tool frame along the
-            kitchen-frame ``direction``, with the hand held as
-            :meth:`~experiments.hsr_robocasa.pressing.HSRPressingTask.pressing_hand_pose`
-            holds it.
-        """
-        in_tool = self.hand_axes.T @ direction
-        return float(
-            sum(
-                max(lower * component, upper * component)
-                for lower, upper, component in zip(
-                    (fingers.min_x, fingers.min_y, fingers.min_z),
-                    (fingers.max_x, fingers.max_y, fingers.max_z),
-                    in_tool,
-                )
-            )
-        )
 
 
 # %% pushing a lid shut

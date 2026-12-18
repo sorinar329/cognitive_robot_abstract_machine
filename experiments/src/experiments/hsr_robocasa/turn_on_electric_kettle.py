@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import sys
 from dataclasses import dataclass
-from enum import StrEnum
 
 import numpy as np
 from typing_extensions import Any
@@ -22,31 +21,8 @@ from semantic_digital_twin.world_description.connections import ActiveConnection
 from semantic_digital_twin.world_description.geometry import VolumetricBoundingBox
 from semantic_digital_twin.world_description.world_entity import Body
 
+from experiments.hsr_robocasa.fixture_mechanisms import ElectricKettlePart
 from experiments.hsr_robocasa.pressing import HandPlacement, HSRPressingTask
-
-# %% the kettle's parts
-
-
-class ElectricKettlePart(StrEnum):
-    """
-    The parts of an electric kettle, by the ends of the names RoboCasa gives them.
-    """
-
-    SWITCH = "switch"
-    """
-    The body of the switch under the handle, pressed down to turn the kettle on.
-    """
-
-    SWITCH_JOINT = "switch_joint"
-    """
-    The slide the switch moves down along, towards its upper limit.
-    """
-
-    LID_JOINT = "lid_joint"
-    """
-    The hinge of the lid, shut at its lower limit.
-    """
-
 
 # %% the task
 

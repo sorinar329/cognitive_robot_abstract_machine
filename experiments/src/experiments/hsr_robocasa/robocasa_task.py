@@ -43,6 +43,10 @@ from semantic_digital_twin.specifications.worlds import WorldSpecification
 from semantic_digital_twin.world import World
 from semantic_digital_twin.world_description.world_entity import Body
 
+from experiments.hsr_robocasa.fixture_mechanisms import (
+    ElectricKettleLidRelease,
+    FixtureMechanism,
+)
 from experiments.hsr_robocasa.observed_simulation import (
     ObservedMujocoSim,
     SimulationStepObserver,
@@ -60,6 +64,7 @@ from experiments.hsr_robocasa.success_condition import (
 from experiments.robocasa_benchmark.robots import HSRRoboCasaRobot, RoboCasaRobot
 
 with robocasa_version_assertions_relaxed():
+    from robocasa.models.fixtures.electric_kettle import ElectricKettle
     from robocasa.models.scenes.scene_registry import LayoutType, StyleType
 
 # %% what RoboCasa names
@@ -351,12 +356,25 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
             )
         return ObservedMujocoSim(
             observers=observers,
+            fixture_mechanisms=self.fixture_mechanisms_in(world=world),
             world=world,
             headless=self.headless,
             cone=self.friction_cone,
             impratio=self.impedance_ratio,
             noslip_iterations=self.no_slip_iterations,
         )
+
+    def fixture_mechanisms_in(self, *, world: World) -> list[FixtureMechanism]:
+        """
+        :param world: The world holding the kitchen.
+        :return: The mechanisms of the kitchen's fixtures that move on their own in
+            RoboCasa, one for each such fixture.
+        """
+        return [
+            ElectricKettleLidRelease.from_kettle(kettle=fixture, world=world)
+            for fixture in self.environment.fixtures.values()
+            if isinstance(fixture, ElectricKettle)
+        ]
 
     # %% the outcome
 

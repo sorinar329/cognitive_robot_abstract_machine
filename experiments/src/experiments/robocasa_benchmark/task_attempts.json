@@ -663,7 +663,8 @@
    "code_reviewed_by_human": false
   },
   "OpenElectricKettleLid": {
-   "status": "not_tried_yet",
+   "status": "claude_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check (2026-12-18), in 20-21 s headless: one closed fingertip presses the button on the handle, and the kitchen's kettle swings the lid open as RoboCasa's does. Not yet watched; code not yet reviewed.",
    "code_reviewed_by_human": false
   },
   "OpenFridge": {

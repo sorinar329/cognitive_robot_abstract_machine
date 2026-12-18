@@ -74,7 +74,7 @@ def leading_side_beyond_point(
     """
     fingers = task.closed_fingers_in(world=world)
     leading_side = placement.position + (
-        task.leading_extent(fingers=fingers, direction=direction) * direction
+        task.leading_extent(box=fingers, direction=direction) * direction
     )
     return float(np.dot(leading_side - point, direction))
 

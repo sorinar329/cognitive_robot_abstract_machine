@@ -1,5 +1,6 @@
 """
-A MuJoCo simulation whose steps are observed, for a video or a record of the run.
+A MuJoCo simulation whose steps are observed, for a video or a record of the run, and
+whose fixtures move on their own between its steps.
 """
 
 from __future__ import annotations
@@ -11,6 +12,8 @@ from typing_extensions import Any
 
 from physics_simulators.mujoco_simulator import MujocoSimulator
 from semantic_digital_twin.adapters.multi_sim import MujocoSim
+
+from experiments.hsr_robocasa.fixture_mechanisms import FixtureMechanism
 
 # %% what observes the steps
 
@@ -41,7 +44,8 @@ class SimulationStepObserver(ABC):
 
 class ObservedMujocoSim(MujocoSim):
     """
-    A MuJoCo simulation that shows each of its observers every step it takes.
+    A MuJoCo simulation that lets its fixtures' mechanisms move them after every step it
+    takes, then shows each of its observers the step.
     """
 
     observers: list[SimulationStepObserver]
@@ -49,24 +53,36 @@ class ObservedMujocoSim(MujocoSim):
     The observers, shown each step in this order.
     """
 
+    fixture_mechanisms: list[FixtureMechanism]
+    """
+    The mechanisms of the simulated fixtures, moved after each step in this order.
+    """
+
     def __init__(
         self,
         *,
         observers: list[SimulationStepObserver],
+        fixture_mechanisms: list[FixtureMechanism] | None = None,
         **keyword_arguments: Any,
     ) -> None:
         """
         :param observers: The observers, shown each step in this order.
+        :param fixture_mechanisms: The mechanisms of the simulated fixtures, moved
+            after each step in this order; none if not given.
         :param keyword_arguments: As :class:`MujocoSim` takes them.
         """
         super().__init__(**keyword_arguments)
         self.observers = observers
+        self.fixture_mechanisms = fixture_mechanisms or []
 
     def step_simulation(self, *, duration: timedelta) -> None:
         """
-        As :meth:`MujocoSim.step_simulation`, then show every observer the step.
+        As :meth:`MujocoSim.step_simulation`, then move every fixture mechanism and show
+        every observer the step.
         """
         super().step_simulation(duration=duration)
+        for mechanism in self.fixture_mechanisms:
+            mechanism.move_after_step(simulator=self.simulator)
         for observer in self.observers:
             observer.observe_step(simulator=self.simulator)
 
