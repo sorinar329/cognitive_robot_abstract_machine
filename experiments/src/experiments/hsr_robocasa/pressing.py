@@ -258,6 +258,37 @@ class HSRPressingTask(HSRRoboCasaTask, ABC):
             left as it was.
         """
         [arm] = self.robot_in(world=world).all_arms
+        return self.closed_box_in(
+            world=world, bodies=list(arm.end_effector.fingertips.both)
+        )
+
+    def closed_hand_in(self, *, world: World) -> VolumetricBoundingBox:
+        """
+        :return: The tightest box around the collision meshes of the HSR's whole hand
+            once it is closed, in the frame of its tool. The world's state is left as
+            it was.
+        """
+        [arm] = self.robot_in(world=world).all_arms
+        return self.closed_box_in(
+            world=world,
+            bodies=[
+                entity
+                for entity in world.get_kinematic_structure_entities_of_branch(
+                    root=arm.end_effector.root
+                )
+                if isinstance(entity, Body) and entity.collision.shapes
+            ],
+        )
+
+    def closed_box_in(
+        self, *, world: World, bodies: list[Body]
+    ) -> VolumetricBoundingBox:
+        """
+        :return: The tightest box around the collision meshes of ``bodies`` once the
+            HSR's hand is closed, in the frame of its tool. The world's state is left as
+            it was.
+        """
+        [arm] = self.robot_in(world=world).all_arms
         gripper = arm.end_effector
         with world.reset_state_context():
             gripper.get_joint_state_by_type(state_type=GripperState.CLOSE).apply_to(
@@ -266,8 +297,8 @@ class HSRPressingTask(HSRRoboCasaTask, ABC):
             bounds = np.vstack(
                 [
                     shape.mesh_in_frame(target_frame=gripper.tool_frame).bounds
-                    for fingertip in gripper.fingertips.both
-                    for shape in fingertip.collision.shapes
+                    for body in bodies
+                    for shape in body.collision.shapes
                 ]
             )
         return VolumetricBoundingBox.from_array_bounds(
