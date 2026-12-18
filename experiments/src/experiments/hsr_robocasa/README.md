@@ -39,7 +39,13 @@ of memory per run.
    least `hsr_description` (`https://github.com/code-iai/hsr_description`, branch `ros2-jazzy`)
    and `cram_ros2_packages` (`https://github.com/cram2/cram_ros2_packages`, `main`).
 2. **A Python 3.12 virtualenv** (here `~/.virtualenvs/cram-env`) with this repository's packages
-   installed with `uv sync --extra dev --extra ros --active`, as the repository's top-level README describes, and `mujoco==3.11.0`.
+   installed with `uv sync --extra dev --extra ros --active --inexact`, as the repository's
+   top-level README describes (`--inexact` keeps robosuite and RoboCasa installed), then
+   `uv pip uninstall mujoco mujoco-core mujoco-studio mujoco-studio-wasm` and
+   `uv pip install mujoco==3.11.0 numpy==2.2.6`. Repeat these after every sync: the lock
+   installs MuJoCo 4, whose joint types robosuite 1.5.2 no longer recognises, and numpy 2.5,
+   with which numba, which robosuite uses, does not run. uv 0.14 or newer reads the
+   repository's `pyproject.toml`.
 3. **robosuite 1.5.2**, cloned from `https://github.com/ARISE-Initiative/robosuite` and installed
    editable. MuJoCo 3.10 changed `mj_fullM`, so patch
    `robosuite/controllers/parts/controller.py` (line ~227):
