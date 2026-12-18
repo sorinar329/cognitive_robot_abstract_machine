@@ -256,7 +256,8 @@
    "code_reviewed_by_human": false
   },
   "CloseElectricKettleLid": {
-   "status": "not_tried_yet",
+   "status": "claude_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check (2026-12-18), in 20-22 s headless: the closed fingers push the open lid's upper face shut along its arc in six turns. Not yet watched; code not yet reviewed.",
    "code_reviewed_by_human": false
   },
   "CloseFridge": {
@@ -276,7 +277,8 @@
    "code_reviewed_by_human": false
   },
   "CloseStandMixerHead": {
-   "status": "not_tried_yet",
+   "status": "claude_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check (2026-12-18), in 23-24 s headless: the closed fingers push the tilted-up head down shut along its arc in six turns. Not yet watched; code not yet reviewed.",
    "code_reviewed_by_human": false
   },
   "CloseToasterOvenDoor": {
