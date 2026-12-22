@@ -7,7 +7,7 @@ go there.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -28,6 +28,11 @@ from semantic_digital_twin.datastructures.definitions import TorsoState
 from semantic_digital_twin.grasping.grasp_candidates import GraspCandidate
 from semantic_digital_twin.semantic_annotations.mixins import IsGraspable
 from semantic_digital_twin.world import World
+from semantic_digital_twin.world_description.contact import (
+    ContactFriction,
+    ContactParameters,
+    ContactStiffness,
+)
 from semantic_digital_twin.world_description.geometry import VolumetricBoundingBox
 from semantic_digital_twin.world_description.shape_collection import (
     BoundingBoxCollection,
@@ -69,6 +74,23 @@ class HSRPickPlaceTask(HSRRoboCasaTask, ABC):
     How far above the counters the HSR lifts the object's lowest point once it holds it,
     in metres, so the object leaves a sink or a container it is taken from.
     """
+
+    fingertip_stiffness: ContactStiffness = field(default_factory=ContactStiffness)
+    """
+    How stiff the contacts of the HSR's fingertips are, at MuJoCo's own default.
+    """
+
+    def build_simulated_world(self) -> World:
+        """
+        As :meth:`HSRRoboCasaTask.build_simulated_world`, the contacts of the HSR's
+        fingertips as stiff as :attr:`fingertip_stiffness`.
+        """
+        world = super().build_simulated_world()
+        [arm] = self.robot_in(world=world).all_arms
+        ContactParameters(
+            friction=ContactFriction(), stiffness=self.fingertip_stiffness
+        ).apply_to(bodies=arm.end_effector.fingertips.both)
+        return world
 
     def build_statechart(self, *, context: StatechartContext) -> Statechart:
         """
