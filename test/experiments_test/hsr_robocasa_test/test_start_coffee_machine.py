@@ -19,6 +19,7 @@ with robocasa_version_assertions_relaxed():
     pytest.importorskip("robocasa", reason="robocasa is not installed")
     from robocasa.models.fixtures.coffee_machine import CoffeeMachine
 
+from coraplex.robot_plans.actions.core.robot_body import MoveManipulatorAction
 from semantic_digital_twin.world import World
 
 from experiments.hsr_robocasa.pressing import HandPlacement
@@ -76,6 +77,10 @@ def test_the_front_of_the_pressing_fingers_reaches_past_the_button_by_the_press_
     assert float(
         np.dot(pressed.position[:2], coffee_task.facing)
     ) + fingers.max_z == pytest.approx(face + coffee_task.press_depth)
+
+
+def test_a_press_that_ends_within_its_tolerance_still_reaches_the_button(coffee_task):
+    assert coffee_task.press_depth > MoveManipulatorAction.position_threshold
 
 
 def test_the_hand_ends_farther_from_the_button_than_robocasa_asks(

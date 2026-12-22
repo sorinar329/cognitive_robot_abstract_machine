@@ -96,10 +96,11 @@ class HSRPressingTask(HSRRoboCasaTask, ABC):
     their first placement, before the hand reaches over the counter.
     """
 
-    press_depth: float = 0.003
+    press_depth: float = 0.006
     """
-    How far, in metres, past where the pressed part stops the fingers aim, so that the
-    part's end of travel, not the arm's tolerance, ends the press.
+    How far, in metres, past where the pressed part stops the fingers aim: more than
+    :attr:`MoveManipulatorAction.position_threshold`, so that the part's end of travel,
+    not the arm's tolerance, ends the press.
     """
 
     finger_spread: FingerSpread = FingerSpread.SIDE_BY_SIDE
