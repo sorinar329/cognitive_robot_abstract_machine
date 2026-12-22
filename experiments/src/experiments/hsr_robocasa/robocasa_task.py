@@ -111,6 +111,16 @@ class TaskObject(StrEnum):
     The container the object is set down in or on, or taken from.
     """
 
+    BREAD = "bread_main"
+    """
+    The slice of bread the cheese is set down on.
+    """
+
+    CHEESE = "cheese_main"
+    """
+    The wedge of cheese set down on the bread.
+    """
+
 
 # %% a RoboCasa task, performed by the HSR
 
