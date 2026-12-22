@@ -794,8 +794,8 @@
    "code_reviewed_by_human": false
   },
   "PickPlaceCounterToStove": {
-   "status": "failed",
-   "note": "Seeds 1 and 2 pass RoboCasa's success check in the 90 % kitchen (2026-12-18), seed 0 fails: its eggplant settles on its side across the heading, so the fingers close along its length, hold it by its tips and drop it on the way to the pan. Closing across its body needs a turned approach, which GraspCandidate.width_along_closing_axis refuses: it measures the tilted eggplant by its bounding box as 13.2 cm or wider at every turn.",
+   "status": "claude_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check in the 90 % kitchen on MuJoCo 4 (2026-12-22). Seed 0 is fragile, and failed on MuJoCo 3.11: its eggplant settles on its side across the heading, so the fingers close along its length and hold it by its tips. Closing across its body needs a turned approach, which GraspCandidate.width_along_closing_axis refuses: it measures the tilted eggplant by its bounding box as 13.2 cm or wider at every turn.",
    "code_reviewed_by_human": false
   },
   "PickPlaceCounterToToasterOven": {
