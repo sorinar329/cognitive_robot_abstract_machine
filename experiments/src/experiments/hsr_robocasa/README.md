@@ -41,18 +41,20 @@ of memory per run.
 2. **A Python 3.12 virtualenv** (here `~/.virtualenvs/cram-env`) with this repository's packages
    installed with `uv sync --extra dev --extra ros --active --inexact`, as the repository's
    top-level README describes (`--inexact` keeps robosuite and RoboCasa installed), then
-   `uv pip uninstall mujoco mujoco-core mujoco-studio mujoco-studio-wasm` and
-   `uv pip install mujoco==3.11.0 numpy==2.2.6`. Repeat these after every sync: the lock
-   installs MuJoCo 4, whose joint types robosuite 1.5.2 no longer recognises, and numpy 2.5,
-   with which numba, which robosuite uses, does not run. uv 0.14 or newer reads the
-   repository's `pyproject.toml`.
-3. **robosuite 1.5.2**, cloned from `https://github.com/ARISE-Initiative/robosuite` and installed
-   editable. MuJoCo 3.10 changed `mj_fullM`, so patch
-   `robosuite/controllers/parts/controller.py` (line ~227):
-   `mujoco.mj_fullM(self.sim.model._model, self.sim.data._data, mass_matrix)`.
+   `uv pip install numpy==2.2.6`. Repeat both after every sync: the lock installs numpy 2.5,
+   on which numba 0.68, which robosuite uses, fails (it still calls `np.row_stack`). uv 0.14 or
+   newer reads the repository's `pyproject.toml`.
+3. **robosuite 1.5.2 for MuJoCo 4**, the branch `mujoco4` of `https://github.com/sorinar329/robosuite`,
+   installed editable with `uv pip install --no-deps -e robosuite`. It calls `mj_fullM` as
+   MuJoCo 3.10 changed it and reads joint types as MuJoCo 4's enums.
 4. **RoboCasa 1.0.1**, cloned from `https://github.com/robocasa/robocasa` (commit `8471065`) and
-   installed editable, then its kitchen assets:
-   `python robocasa/scripts/download_kitchen_assets.py` (about 23 GB).
+   installed editable with `uv pip install --no-deps -e robocasa`, since it pins MuJoCo 3.3.1,
+   then the rest of what it needs:
+   `uv pip install "qpsolvers[quadprog]" pygame Pillow opencv-python pyyaml pynput tqdm termcolor imageio h5py lxml hidapi gymnasium`,
+   and its kitchen assets: `python robocasa/scripts/download_kitchen_assets.py` (about 23 GB).
+   In `robocasa/models/fixtures/counter.py` (line ~813), replace `list(set(valid_geoms))` by
+   `list(dict.fromkeys(valid_geoms))`, which keeps the counter's geoms in the same order in
+   every run.
 5. Regenerate the ORM interfaces once: `python scripts/regenerate_all_orm.py`.
 
 Every shell that runs anything sources, in this order:
