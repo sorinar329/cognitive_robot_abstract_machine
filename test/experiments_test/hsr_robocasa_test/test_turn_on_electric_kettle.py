@@ -83,11 +83,34 @@ def test_the_fingers_press_the_switch_to_the_end_of_its_slide(
     with world.reset_state_context():
         slide.position = slide.dof.limits.upper.position
         pressed_switch_top = kettle_task.switch_in(world=world).max_z
-    fingers = kettle_task.closed_fingers_in(world=world)
+    fingers_below_tool = kettle_task.leading_extent(
+        box=kettle_task.closed_fingers_in(world=world),
+        direction=np.array([0.0, 0.0, -1.0]),
+    )
 
-    assert placements[2].position[2] - fingers.max_x == pytest.approx(
+    assert placements[2].position[2] - fingers_below_tool == pytest.approx(
         pressed_switch_top - kettle_task.press_depth
     )
+
+
+def test_the_hand_points_down_so_that_the_wrist_stays_above_the_fingertips(
+    kettle_task, world, placements
+):
+    """
+    A level hand brings the forearm down onto the counter's front edge where the kettle
+    stands deep on the counter.
+    """
+    world_T_hand = kettle_task.pressing_hand_pose(
+        position=placements[1].position, world=world
+    ).to_np()
+
+    assert world_T_hand[:3, 2] == pytest.approx(
+        [
+            *(np.cos(kettle_task.hand_pitch) * kettle_task.facing),
+            -np.sin(kettle_task.hand_pitch),
+        ]
+    )
+    assert kettle_task.hand_pitch > 0.0
 
 
 def test_the_hand_draws_back_to_where_it_came_in_from(placements):
