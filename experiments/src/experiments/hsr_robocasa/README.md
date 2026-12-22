@@ -52,6 +52,9 @@ of memory per run.
    then the rest of what it needs:
    `uv pip install "qpsolvers[quadprog]" pygame Pillow opencv-python pyyaml pynput tqdm termcolor imageio h5py lxml hidapi gymnasium`,
    and its kitchen assets: `python robocasa/scripts/download_kitchen_assets.py` (about 23 GB).
+   In `robocasa/models/fixtures/counter.py` (line ~813), replace `list(set(valid_geoms))` by
+   `list(dict.fromkeys(valid_geoms))`, which keeps the counter's geoms in the same order in
+   every run.
 5. Regenerate the ORM interfaces once: `python scripts/regenerate_all_orm.py`.
 
 Every shell that runs anything sources, in this order:
