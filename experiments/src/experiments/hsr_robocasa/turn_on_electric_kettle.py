@@ -50,9 +50,31 @@ class TurnOnElectricKettle(HSRPressingTask):
     How far, in metres, the hand stays beside the kettle, across the way the HSR faces.
     """
 
+    hand_pitch: float = np.deg2rad(10)
+    """
+    How steeply the hand points down, in radians below the horizontal, which keeps the
+    forearm above the counter's front edge however deep on the counter the kettle
+    stands.
+    """
+
     @property
     def appliance(self) -> Any:
         return self.environment.electric_kettle
+
+    @property
+    def hand_axes(self) -> np.ndarray:
+        """
+        As :attr:`HSRPressingTask.hand_axes`, pitched down by :attr:`hand_pitch`.
+        """
+        down, sideways, forward = super().hand_axes.T
+        cosine, sine = np.cos(self.hand_pitch), np.sin(self.hand_pitch)
+        return np.column_stack(
+            [
+                cosine * down - sine * forward,
+                sideways,
+                cosine * forward + sine * down,
+            ]
+        )
 
     def pressed_point(self, *, world: World) -> Point3Dimensional:
         """
@@ -95,16 +117,30 @@ class TurnOnElectricKettle(HSRPressingTask):
             slide.position = slide.dof.limits.upper.position
             pressed_switch = self.switch_in(world=world)
         over_xy = self.over_the_switch(world=world)
+        down = np.array([0.0, 0.0, -1.0])
         kettle_front = min(
             self.extent_along_heading(body=body, world=world).nearest
             for body in self.kettle_bodies_in(world=world)
         )
         before_xy = (
             self.across(point=over_xy)
-            + (kettle_front - self.approach_distance - hand.max_z) * self.facing
+            + (
+                kettle_front
+                - self.approach_distance
+                - self.leading_extent(box=hand, direction=np.array([*self.facing, 0.0]))
+            )
+            * self.facing
         )
-        slide_height = switch.max_z + self.slide_clearance + hand.max_x
-        pressed_height = pressed_switch.max_z + fingers.max_x - self.press_depth
+        slide_height = (
+            switch.max_z
+            + self.slide_clearance
+            + self.leading_extent(box=hand, direction=down)
+        )
+        pressed_height = (
+            pressed_switch.max_z
+            + self.leading_extent(box=fingers, direction=down)
+            - self.press_depth
+        )
         before = np.array([*before_xy, slide_height])
         over = np.array([*over_xy, slide_height])
         return [

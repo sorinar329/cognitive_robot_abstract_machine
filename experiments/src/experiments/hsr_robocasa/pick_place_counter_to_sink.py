@@ -10,12 +10,14 @@ Run it with::
 from __future__ import annotations
 
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import timedelta
 
 import numpy as np
 
 from krrood_spatial_math.spatial_types import Pose3Dimensional
 from semantic_digital_twin.world import World
+from semantic_digital_twin.world_description.contact import ContactStiffness
 from semantic_digital_twin.world_description.geometry import VolumetricBoundingBox
 from semantic_digital_twin.world_description.world_entity import Body
 
@@ -42,6 +44,16 @@ class PickPlaceCounterToSink(HSRPickPlaceTask):
     """
     As :attr:`HSRPickPlaceTask.release_clearance`, above the basin's floor: high enough
     that the hand, pitched by :attr:`grasp_pitch`, stays above the basin's front wall.
+    """
+
+    fingertip_stiffness: ContactStiffness = field(
+        default_factory=lambda: ContactStiffness(
+            time_constant=timedelta(milliseconds=2)
+        )
+    )
+    """
+    As :attr:`HSRPickPlaceTask.fingertip_stiffness`, stiff enough that the fingertips do
+    not sink into an object of a few grams, which would stay wedged onto one of them.
     """
 
     @property

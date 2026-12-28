@@ -16,6 +16,10 @@ with robocasa_version_assertions_relaxed():
     pytest.importorskip("robocasa", reason="robocasa is not installed")
 
 from semantic_digital_twin.world import World
+from semantic_digital_twin.world_description.contact import (
+    ContactParameters,
+    ContactStiffness,
+)
 
 from experiments.hsr_robocasa.pick_place_counter_to_sink import PickPlaceCounterToSink
 from experiments.hsr_robocasa.pick_place_task import HSRPickPlaceTask
@@ -60,6 +64,28 @@ def test_the_hand_comes_down_onto_the_object_steeper_than_the_shared_default(
     the shared default as they are lifted.
     """
     assert counter_to_sink.grasp_pitch > HSRPickPlaceTask.grasp_pitch
+
+
+def test_the_fingertips_do_not_sink_into_a_light_object(counter_to_sink, world):
+    """
+    An object of a few grams, such as a garlic, wedges itself onto a fingertip that
+    sinks into it, and leaves with the hand.
+    """
+    [arm] = counter_to_sink.robot_in(world=world).all_arms
+    contacts = [
+        shape.get_simulator_property_of_type(property_type=ContactParameters)
+        for fingertip in arm.end_effector.fingertips.both
+        for shape in fingertip.collision
+    ]
+
+    assert (
+        counter_to_sink.fingertip_stiffness.time_constant
+        < ContactStiffness().time_constant
+    )
+    assert contacts
+    assert all(
+        contact.stiffness == counter_to_sink.fingertip_stiffness for contact in contacts
+    )
 
 
 # %% where the object is let go
