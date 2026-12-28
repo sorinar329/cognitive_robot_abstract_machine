@@ -26,7 +26,6 @@ from semantic_digital_twin.robots.robot_parts import Arm
 from semantic_digital_twin.semantic_annotations.mixins import IsGraspable
 from semantic_digital_twin.world import World
 from semantic_digital_twin.world_description.contact import ContactStiffness
-from semantic_digital_twin.world_description.world_entity import Body
 
 from experiments.hsr_robocasa.blender_pick_place import HSRBlenderPickPlaceTask
 
@@ -102,14 +101,6 @@ class PickPlaceCounterToBlender(HSRBlenderPickPlaceTask):
         )
 
     # %% where the fruit is let go
-
-    def jug_in(self, *, world: World) -> Body:
-        """
-        :return: The wall of the blender's jug, open at its top.
-        """
-        return world.get_body_by_name(
-            name=f"{self.environment.blender.naming_prefix}pitcher"
-        )
 
     def release_grasp_pose(self, *, world: World) -> Pose3Dimensional:
         """

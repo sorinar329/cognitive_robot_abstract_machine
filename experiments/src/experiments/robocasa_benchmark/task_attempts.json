@@ -239,7 +239,8 @@
    "code_reviewed_by_human": false
   },
   "CloseBlenderLid": {
-   "status": "not_tried_yet",
+   "status": "claude_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check in the 90 % kitchen on MuJoCo 4 (2026-12-28), in 32-33 s headless, and so do seeds 3, 4 and 5: the level hand takes the lid from the counter by its knob, raises it above the jug beside the blender, moves it over the jug and lets it go 1 cm above. The hand passes about 1 cm above the counter. Not yet watched; code not yet reviewed.",
    "code_reviewed_by_human": false
   },
   "CloseCabinet": {
