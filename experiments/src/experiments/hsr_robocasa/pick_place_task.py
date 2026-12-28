@@ -18,6 +18,7 @@ from coraplex.robot_plans.actions.core.placing import PlaceAction
 from coraplex.robot_plans.actions.core.robot_body import MoveTorsoAction, ParkArmsAction
 from cramph.composites import Sequence
 from cramph.context import StatechartContext
+from cramph.node import StatechartNode
 from cramph.statechart import Statechart
 from krrood_spatial_math.spatial_types import (
     HomogeneousTransformationMatrix3Dimensional,
@@ -26,6 +27,7 @@ from krrood_spatial_math.spatial_types import (
 )
 from semantic_digital_twin.datastructures.definitions import TorsoState
 from semantic_digital_twin.grasping.grasp_candidates import GraspCandidate
+from semantic_digital_twin.robots.robot_parts import Arm
 from semantic_digital_twin.semantic_annotations.mixins import IsGraspable
 from semantic_digital_twin.world import World
 from semantic_digital_twin.world_description.contact import (
@@ -119,17 +121,32 @@ class HSRPickPlaceTask(HSRRoboCasaTask, ABC):
                         arm=arm,
                         retreat_distance=self.lift_distance(),
                     ),
+                    *self.steps_before_carrying(arm=arm, world=world),
                     NavigateAction(
                         planar_goal_pose=self.standing_pose_facing(
                             point=goal_pose.position, world=world
                         )
                     ),
-                    PlaceAction(arm=arm, graspable=graspable, goal_pose=goal_pose),
+                    PlaceAction(
+                        arm=arm,
+                        graspable=graspable,
+                        goal_pose=goal_pose,
+                        retreat_distance=self.release_descent(world=world),
+                    ),
                     ParkArmsAction(arms=robot.all_arms),
                 ]
             )
         )
         return statechart
+
+    def steps_before_carrying(self, *, arm: Arm, world: World) -> list[StatechartNode]:
+        """
+        :param arm: The arm that holds the object.
+        :param world: The world holding the HSR and the kitchen.
+        :return: What the HSR does with the lifted object before it drives to where it
+            lets it go: nothing, unless a task has to.
+        """
+        return []
 
     @abstractmethod
     def goal_pose(self, *, world: World) -> Pose3Dimensional:
@@ -173,6 +190,13 @@ class HSRPickPlaceTask(HSRRoboCasaTask, ABC):
             + self.lift_clearance
             - self.extent(body=self.moved_object).min_z
         )
+
+    def release_descent(self, *, world: World) -> float:
+        """
+        :param world: The world holding the object.
+        :return: How far the HSR lowers the object to :meth:`goal_pose`, in metres.
+        """
+        return PlaceAction.retreat_distance
 
     def graspable_in(self, *, world: World) -> IsGraspable:
         """
