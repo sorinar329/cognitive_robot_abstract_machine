@@ -30,18 +30,12 @@ from krrood_spatial_math.spatial_types import (
     Pose3Dimensional,
 )
 from krrood_spatial_math.spatial_types_2_dimensional import Pose2Dimensional
-from semantic_digital_twin.adapters.robocasa_dataset.mujoco_compat import (
-    robocasa_version_assertions_relaxed,
-)
 from semantic_digital_twin.datastructures.definitions import GripperState
 from semantic_digital_twin.world import World
 from semantic_digital_twin.world_description.geometry import VolumetricBoundingBox
 from semantic_digital_twin.world_description.world_entity import Body
 
 from experiments.hsr_robocasa.robocasa_task import HSRRoboCasaTask
-
-with robocasa_version_assertions_relaxed():
-    from robocasa.models.fixtures import FixtureType
 
 # %% where the hand goes
 
@@ -136,8 +130,7 @@ class HSRPressingTask(HSRRoboCasaTask, ABC):
         """
         The counter RoboCasa puts :attr:`appliance` on.
         """
-        counter = self.environment.get_fixture(FixtureType.COUNTER, ref=self.appliance)
-        return self.task.world.get_body_by_name(name=counter.root_body)
+        return self.counter_under(fixture=self.appliance)
 
     def appliance_in(self, *, world: World) -> Body:
         """

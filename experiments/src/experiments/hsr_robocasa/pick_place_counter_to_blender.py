@@ -28,13 +28,13 @@ from semantic_digital_twin.world import World
 from semantic_digital_twin.world_description.contact import ContactStiffness
 from semantic_digital_twin.world_description.world_entity import Body
 
-from experiments.hsr_robocasa.pick_place_task import HSRPickPlaceTask
+from experiments.hsr_robocasa.blender_pick_place import HSRBlenderPickPlaceTask
 
 # %% the task
 
 
 @dataclass(kw_only=True)
-class PickPlaceCounterToBlender(HSRPickPlaceTask):
+class PickPlaceCounterToBlender(HSRBlenderPickPlaceTask):
     """
     Pick the fruit from the counter and drop it into the blender's jug: the HSR takes it
     with the hand pointing steeply down and turns it by a quarter before letting it go,
@@ -70,27 +70,7 @@ class PickPlaceCounterToBlender(HSRPickPlaceTask):
     not sink into a fruit of a few grams, which would stay stuck to one of them.
     """
 
-    open_hand_reach: float = 0.1
-    """
-    How far the HSR's open hand reaches to either side of its middle, in metres.
-    """
-
     # %% taking the fruit beside the blender
-
-    def blender_in(self, *, world: World) -> Body:
-        """
-        :return: The root body of the blender.
-        """
-        return world.get_body_by_name(
-            name=f"{self.environment.blender.naming_prefix}main"
-        )
-
-    @property
-    def leftwards(self) -> np.ndarray:
-        """
-        The unit vector to the left of :attr:`facing`, in the kitchen's floor plane.
-        """
-        return np.array([-self.facing[1], self.facing[0]])
 
     def grasp(self, *, graspable: IsGraspable) -> GraspCandidate:
         """
@@ -100,15 +80,12 @@ class PickPlaceCounterToBlender(HSRPickPlaceTask):
         world = graspable.root._world
         world_T_middle = super().grasp(graspable=graspable).world_T_grasp
         blender = self.extent(body=self.blender_in(world=world))
-        blender_half_width = float(
-            np.abs(self.leftwards) @ [float(blender.depth), float(blender.width)] / 2
-        )
         from_blender = float(
             (world_T_middle.position.to_np()[:2] - blender.center.to_np()[:2])
             @ self.leftwards
         )
         missing_room = max(
-            0.0, blender_half_width + self.open_hand_reach - abs(from_blender)
+            0.0, self.hand_distance_beside_blender(world=world) - abs(from_blender)
         )
         x, y = np.sign(from_blender) * missing_room * self.leftwards
         world_T_grasp = (
