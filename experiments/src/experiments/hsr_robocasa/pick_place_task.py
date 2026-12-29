@@ -77,6 +77,13 @@ class HSRPickPlaceTask(HSRRoboCasaTask, ABC):
     in metres, so the object leaves a sink or a container it is taken from.
     """
 
+    lowest_grasp_height: float | None = None
+    """
+    How far above the counter the HSR takes the object at least, in metres, so that the
+    fingertips of the pitched hand stay off the counter when they take a flat object, or
+    ``None`` to always take the object at its middle.
+    """
+
     open_hand_reach: float = 0.1
     """
     How far the HSR's open hand reaches to either side of its middle, in metres.
@@ -319,16 +326,19 @@ class HSRPickPlaceTask(HSRRoboCasaTask, ABC):
 
     def centred_grasp(self, *, graspable: IsGraspable) -> GraspCandidate:
         """
-        :return: The grasp that takes the object at its middle, the hand coming in along
-            :attr:`heading` and pitched :attr:`grasp_pitch` down, the fingers closing
-            across the heading.
+        :return: The grasp that takes the object at its middle, or above it at
+            :attr:`lowest_grasp_height`, the hand coming in along :attr:`heading` and
+            pitched :attr:`grasp_pitch` down, the fingers closing across the heading.
         """
         world = graspable.root._world
         middle = self.extent(body=graspable.root).center
+        height = float(middle.z)
+        if self.lowest_grasp_height is not None:
+            height = max(height, self.counter_height + self.lowest_grasp_height)
         world_T_grasp = HomogeneousTransformationMatrix3Dimensional.from_xyz_rpy(
             x=middle.x,
             y=middle.y,
-            z=middle.z,
+            z=height,
             pitch=self.grasp_pitch,
             yaw=self.heading,
             reference_frame=world.root,
