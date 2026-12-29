@@ -64,6 +64,7 @@ from experiments.hsr_robocasa.success_condition import (
 from experiments.robocasa_benchmark.robots import HSRRoboCasaRobot, RoboCasaRobot
 
 with robocasa_version_assertions_relaxed():
+    from robocasa.models.fixtures import FixtureType
     from robocasa.models.fixtures.electric_kettle import ElectricKettle
     from robocasa.models.scenes.scene_registry import LayoutType, StyleType
 
@@ -432,6 +433,14 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
         refers to.
         """
         return self.task.referenced_fixtures[FixtureReference.COUNTER]
+
+    def counter_under(self, *, fixture: Any) -> Body:
+        """
+        :param fixture: A RoboCasa fixture standing on a counter.
+        :return: The counter RoboCasa puts ``fixture`` on.
+        """
+        counter = self.environment.get_fixture(FixtureType.COUNTER, ref=fixture)
+        return self.task.world.get_body_by_name(name=counter.root_body)
 
     @property
     def moved_object(self) -> Body:
