@@ -108,7 +108,7 @@ Pick the base that matches what the robot has to do:
 | Base | Module | For | Examples |
 |---|---|---|---|
 | `HSRRoboCasaTask` | `robocasa_task.py` | anything; build the statechart yourself | |
-| `HSRPickPlaceTask` | `pick_place_task.py` | taking the task's object and letting it go at a `goal_pose` | `PickPlaceCounterToSink` |
+| `HSRPickPlaceTask` | `pick_place_task.py` | taking the task's object and letting it go at a `goal_pose`; `boxes_beside_object` names what the open hand has to come down beside | `PickPlaceCounterToSink`, `PackDessert`, `PickPlaceCounterToStandMixer` |
 | `HSRPickPlaceIntoContainerTask` | `pick_place_task.py` | setting the object down in or on the container RoboCasa adds | `PickPlaceSinkToCounter` |
 | `HSRBlenderPickPlaceTask` | `blender_pick_place.py` | moving an object that lies beside or on the blender, or ends there | `PickPlaceCounterToBlender` |
 | `HSRBlenderLidTask` | `blender_lid_task.py` | moving the lid of the blender by its knob | `OpenBlenderLid`, `CloseBlenderLid` |

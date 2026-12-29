@@ -122,26 +122,48 @@ class TaskObject(StrEnum):
     The wedge of cheese set down on the bread.
     """
 
+    DESSERT = "dessert_main"
+    """
+    The sweet packed beside the cooked food.
+    """
+
+    COOKED_FOOD = "cooked_food_main"
+    """
+    The food that is packed already.
+    """
+
+    COOKED_FOOD_CONTAINER = "cooked_food_container_main"
+    """
+    The open box the cooked food is packed in.
+    """
+
 
 # %% a RoboCasa task, performed by the HSR
 
 
 @dataclass(kw_only=True)
-class ExtentAlongHeading:
+class ExtentAlongDirection:
     """
-    How far a body reaches along the direction the HSR faces, measured from the
-    kitchen's origin.
+    How far a body reaches along a direction, measured from the kitchen's origin.
     """
 
     nearest: float
     """
-    Where the body begins, seen from the HSR.
+    Where the body begins, going along the direction.
     """
 
     farthest: float
     """
-    Where the body ends, seen from the HSR.
+    Where the body ends, going along the direction.
     """
+
+    def distance_to(self, *, coordinate: float) -> float:
+        """
+        :param coordinate: A place along the direction, measured from the kitchen's
+            origin.
+        :return: How far ``coordinate`` is from the body, 0 if the body spans it.
+        """
+        return max(self.nearest - coordinate, coordinate - self.farthest, 0.0)
 
 
 @dataclass(kw_only=True)
@@ -465,22 +487,41 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
         """
         return np.array([np.cos(self.heading), np.sin(self.heading)])
 
-    def extent_along_heading(self, *, body: Body, world: World) -> ExtentAlongHeading:
+    @property
+    def leftwards(self) -> np.ndarray:
+        """
+        The unit vector to the left of :attr:`facing`, in the kitchen's floor plane.
+        """
+        return np.array([-self.facing[1], self.facing[0]])
+
+    def extent_along_heading(self, *, body: Body, world: World) -> ExtentAlongDirection:
         """
         :param body: A body of the kitchen or of the HSR.
         :param world: The world holding ``body``.
         :return: How far the bounding box of ``body``'s collision reaches along
             :attr:`facing`.
         """
+        return self.extent_along(direction=self.facing, body=body, world=world)
+
+    def extent_along(
+        self, *, direction: np.ndarray, body: Body, world: World
+    ) -> ExtentAlongDirection:
+        """
+        :param direction: A unit vector in the kitchen's floor plane.
+        :param body: A body of the kitchen or of the HSR.
+        :param world: The world holding ``body``.
+        :return: How far the bounding box of ``body``'s collision reaches along
+            ``direction``.
+        """
         box = body.collision.bounding_box_collection_in_frame(
             reference_frame=world.root
         ).bounding_box()
         distances = [
-            float(np.dot([x, y], self.facing))
+            float(np.dot([x, y], direction))
             for x in (box.min_x, box.max_x)
             for y in (box.min_y, box.max_y)
         ]
-        return ExtentAlongHeading(nearest=min(distances), farthest=max(distances))
+        return ExtentAlongDirection(nearest=min(distances), farthest=max(distances))
 
     def standing_distance(self, *, world: World) -> float:
         """
@@ -509,7 +550,6 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
         """
         robot = self.robot_in(world=world)
         facing = self.facing
-        left = np.array([-facing[1], facing[0]])
         arm_root = world.get_connection_by_name(name=HSRBJoint.ARM_FLEX).child
         arm_offset = float(
             world.compute_forward_kinematics(root=robot.root, tip=arm_root).to_np()[
@@ -520,7 +560,64 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
         distance_ahead = float(np.dot(target, facing)) - self.standing_distance(
             world=world
         )
-        x, y = target - distance_ahead * facing - arm_offset * left
+        x, y = target - distance_ahead * facing - arm_offset * self.leftwards
         return Pose2Dimensional.from_xy_yaw(
             x=x, y=y, yaw=self.heading, reference_frame=world.root
         )
+
+    def standing_pose_clear_of_furniture(
+        self, *, pose: Pose2Dimensional, world: World
+    ) -> Pose2Dimensional:
+        """
+        :param pose: Where the HSR would stand, facing along :attr:`heading`.
+        :param world: The world holding the HSR and the kitchen.
+        :return: ``pose``, moved back against :attr:`facing` until the HSR's round base
+            is at least :attr:`base_clearance` away from everything ahead of it.
+        """
+        robot = self.robot_in(world=world)
+        base_radius = float(
+            robot.mobile_base.root.collision.bounding_box_collection_in_frame(
+                reference_frame=robot.root
+            )
+            .bounding_box()
+            .max_x
+        )
+        kept_free = base_radius + self.base_clearance
+        position = np.array([float(pose.x), float(pose.y)])
+        ahead = float(position @ self.facing)
+        sideways = float(position @ self.leftwards)
+        distances = [ahead]
+        for body in self.furniture_beside_base(world=world):
+            depth = self.extent_along_heading(body=body, world=world)
+            gap = self.extent_along(
+                direction=self.leftwards, body=body, world=world
+            ).distance_to(coordinate=sideways)
+            if gap < kept_free and depth.farthest > ahead:
+                distances.append(depth.nearest - np.sqrt(kept_free**2 - gap**2))
+        x, y = position + (min(distances) - ahead) * self.facing
+        return Pose2Dimensional.from_xy_yaw(
+            x=x, y=y, yaw=self.heading, reference_frame=world.root
+        )
+
+    def furniture_beside_base(self, *, world: World) -> list[Body]:
+        """
+        :param world: The world holding the HSR and the kitchen.
+        :return: The bodies of the kitchen the HSR's base could drive into: those that
+            reach into the heights between the bottom and the top of the base.
+        """
+        robot = self.robot_in(world=world)
+        base = robot.mobile_base.root.collision.bounding_box_collection_in_frame(
+            reference_frame=world.root
+        ).bounding_box()
+        robot_bodies = set(
+            world.get_kinematic_structure_entities_of_branch(root=robot.root)
+        )
+        furniture = []
+        for body in world.bodies_with_collision:
+            box = body.collision.bounding_box_collection_in_frame(
+                reference_frame=world.root
+            ).bounding_box()
+            reaches_beside_base = box.min_z < base.max_z and box.max_z > base.min_z
+            if body not in robot_bodies and reaches_beside_base:
+                furniture.append(body)
+        return furniture
