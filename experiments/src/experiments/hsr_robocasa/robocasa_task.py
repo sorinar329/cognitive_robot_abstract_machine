@@ -373,6 +373,7 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
         self.run_recorder = RoboCasaRunRecorder(
             reading=RoboCasaStepReading(environment=self.environment, world=world),
             hand=arm.end_effector.tool_frame,
+            base=robot.root,
             hand_contacts=HandContacts(
                 hand_bodies=frozenset(
                     body.name.name
@@ -416,14 +417,15 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
         :param world: The world the task was performed in, in its final state.
         :return: Whether RoboCasa counts the task as done once it went through the
             recorded steps of the run, if any, and then the state of ``world``, taking
-            the HSR's hand for its own robot's.
+            the HSR's hand and base for its own robot's.
         """
-        [arm] = self.robot_in(world=world).all_arms
+        robot = self.robot_in(world=world)
+        [arm] = robot.all_arms
         hand = arm.end_effector.tool_frame
         recorded = [] if self.run_recorder is None else self.run_recorder.steps
         final = RoboCasaStepReading(
             environment=self.environment, world=world
-        ).read_step(hand=hand)
+        ).read_step(hand=hand, base=robot.root)
         return RoboCasaSuccessCondition(environment=self.environment).is_met_after(
             steps=[*recorded, final]
         )
@@ -569,10 +571,10 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
         self, *, pose: Pose2Dimensional, world: World
     ) -> Pose2Dimensional:
         """
-        :param pose: Where the HSR would stand, facing along :attr:`heading`.
+        :param pose: Where the HSR would stand.
         :param world: The world holding the HSR and the kitchen.
-        :return: ``pose``, moved back against :attr:`facing` until the HSR's round base
-            is at least :attr:`base_clearance` away from everything ahead of it.
+        :return: ``pose``, moved back from where it faces until the HSR's round base is
+            at least :attr:`base_clearance` away from everything ahead of it.
         """
         robot = self.robot_in(world=world)
         base_radius = float(
@@ -584,19 +586,22 @@ class HSRRoboCasaTask(RobotDemonstration, ABC):
         )
         kept_free = base_radius + self.base_clearance
         position = np.array([float(pose.x), float(pose.y)])
-        ahead = float(position @ self.facing)
-        sideways = float(position @ self.leftwards)
+        yaw = float(pose.yaw)
+        facing = np.array([np.cos(yaw), np.sin(yaw)])
+        leftwards = np.array([-facing[1], facing[0]])
+        ahead = float(position @ facing)
+        sideways = float(position @ leftwards)
         distances = [ahead]
         for body in self.furniture_beside_base(world=world):
-            depth = self.extent_along_heading(body=body, world=world)
+            depth = self.extent_along(direction=facing, body=body, world=world)
             gap = self.extent_along(
-                direction=self.leftwards, body=body, world=world
+                direction=leftwards, body=body, world=world
             ).distance_to(coordinate=sideways)
             if gap < kept_free and depth.farthest > ahead:
                 distances.append(depth.nearest - np.sqrt(kept_free**2 - gap**2))
-        x, y = position + (min(distances) - ahead) * self.facing
+        x, y = position + (min(distances) - ahead) * facing
         return Pose2Dimensional.from_xy_yaw(
-            x=x, y=y, yaw=self.heading, reference_frame=world.root
+            x=x, y=y, yaw=yaw, reference_frame=world.root
         )
 
     def furniture_beside_base(self, *, world: World) -> list[Body]:
