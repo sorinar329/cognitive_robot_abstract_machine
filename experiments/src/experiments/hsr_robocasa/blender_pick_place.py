@@ -36,6 +36,14 @@ class HSRBlenderPickPlaceTask(HSRPickPlaceTask, ABC):
         """
         return world.get_body_by_name(name=self.environment.blender.root_body)
 
+    def jug_in(self, *, world: World) -> Body:
+        """
+        :return: The wall of the blender's jug, open at its top.
+        """
+        return world.get_body_by_name(
+            name=f"{self.environment.blender.naming_prefix}pitcher"
+        )
+
     @property
     def leftwards(self) -> np.ndarray:
         """
