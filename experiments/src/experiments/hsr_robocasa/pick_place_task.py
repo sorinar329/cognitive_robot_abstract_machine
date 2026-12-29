@@ -77,6 +77,11 @@ class HSRPickPlaceTask(HSRRoboCasaTask, ABC):
     in metres, so the object leaves a sink or a container it is taken from.
     """
 
+    open_hand_reach: float = 0.1
+    """
+    How far the HSR's open hand reaches to either side of its middle, in metres.
+    """
+
     fingertip_stiffness: ContactStiffness = field(default_factory=ContactStiffness)
     """
     How stiff the contacts of the HSR's fingertips are, at MuJoCo's own default.
@@ -211,7 +216,108 @@ class HSRPickPlaceTask(HSRRoboCasaTask, ABC):
         ]
         return graspable
 
+    def boxes_beside_object(self, *, world: World) -> list[VolumetricBoundingBox]:
+        """
+        :param world: The world holding the kitchen.
+        :return: The boxes, in the kitchen's frame, of what stands so close to the object
+            that the open hand has to come down beside it: none, unless a task has any.
+        """
+        return []
+
+    def hand_distance_beside(self, *, box: VolumetricBoundingBox) -> float:
+        """
+        :param box: The box of something in the kitchen, in the kitchen's frame.
+        :return: How far to the side of the middle of ``box`` the middle of the open hand
+            has to be at least to pass beside it, in metres.
+        """
+        return self.half_extent(box=box, direction=self.leftwards) + (
+            self.open_hand_reach
+        )
+
+    @staticmethod
+    def half_extent(*, box: VolumetricBoundingBox, direction: np.ndarray) -> float:
+        """
+        :param box: A box in the kitchen's frame.
+        :param direction: A unit vector in the kitchen's floor plane.
+        :return: How far ``box`` reaches from its middle along ``direction``.
+        """
+        return float(np.abs(direction) @ [float(box.depth), float(box.width)] / 2)
+
+    def sideways_shift_beside(
+        self, *, box: VolumetricBoundingBox, grasped: VolumetricBoundingBox
+    ) -> float:
+        """
+        :param box: The box of something in the kitchen, in the kitchen's frame.
+        :param grasped: The box of the object the hand takes, in the kitchen's frame.
+        :return: How far along :attr:`leftwards` the hand has to move from the middle of
+            ``grasped`` to come down beside ``box``, 0 if ``box`` begins beyond
+            ``grasped``, where the hand does not reach.
+        """
+        from_box = grasped.center.to_np()[:2] - box.center.to_np()[:2]
+        gap_beyond_object = -float(from_box @ self.facing) - (
+            self.half_extent(box=box, direction=self.facing)
+            + self.half_extent(box=grasped, direction=self.facing)
+        )
+        if gap_beyond_object > 0:
+            return 0.0
+        sideways = float(from_box @ self.leftwards)
+        missing_room = max(0.0, self.hand_distance_beside(box=box) - abs(sideways))
+        return float(np.sign(sideways)) * missing_room
+
     def grasp(self, *, graspable: IsGraspable) -> GraspCandidate:
+        """
+        :return: The grasp of :meth:`centred_grasp`, moved sideways as far as the open
+            hand needs to come down beside :meth:`boxes_beside_object`, but not so far
+            that a fingertip comes down on the object.
+        """
+        world = graspable.root._world
+        grasped = self.extent(body=graspable.root)
+        shift = max(
+            (
+                self.sideways_shift_beside(box=box, grasped=grasped)
+                for box in self.boxes_beside_object(world=world)
+            ),
+            key=abs,
+            default=0.0,
+        )
+        [arm] = self.robot_in(world=world).all_arms
+        room_between_fingertips = max(
+            0.0,
+            arm.end_effector.separation_when_open / 2
+            - self.half_extent(box=grasped, direction=self.leftwards),
+        )
+        x, y = (
+            np.clip(shift, -room_between_fingertips, room_between_fingertips)
+            * self.leftwards
+        )
+        return self.moved_grasp(grasp=self.centred_grasp(graspable=graspable), x=x, y=y)
+
+    @staticmethod
+    def moved_grasp(
+        *, grasp: GraspCandidate, x: float = 0.0, y: float = 0.0, z: float = 0.0
+    ) -> GraspCandidate:
+        """
+        :param grasp: The grasp to move.
+        :param x: How far it moves along the kitchen's x-axis, in metres.
+        :param y: How far it moves along the kitchen's y-axis, in metres.
+        :param z: How far it moves up, in metres.
+        :return: ``grasp`` with the hand moved that far, turned as before.
+        """
+        world = grasp.graspable.root._world
+        world_T_grasp = (
+            HomogeneousTransformationMatrix3Dimensional.from_xyz_rpy(
+                x=x, y=y, z=z, reference_frame=world.root
+            )
+            @ grasp.world_T_grasp.to_coordinate_change()
+        ).pose
+        return GraspCandidate(
+            graspable=grasp.graspable,
+            grasp_pose=world.transform(
+                spatial_object=world_T_grasp, target_frame=grasp.graspable.root
+            ),
+        )
+
+    def centred_grasp(self, *, graspable: IsGraspable) -> GraspCandidate:
         """
         :return: The grasp that takes the object at its middle, the hand coming in along
             :attr:`heading` and pitched :attr:`grasp_pitch` down, the fingers closing
