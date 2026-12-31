@@ -644,7 +644,8 @@
    "code_reviewed_by_human": false
   },
   "NavigateKitchen": {
-   "status": "not_tried_yet",
+   "status": "claude_accepted",
+   "note": "Seeds 0, 1 and 2 pass RoboCasa's success check in the 90 % kitchen on MuJoCo 4 (2026-12-29), headless, and so do seeds 3, 4 and 5: the HSR drives with its arm parked along a planned path around the furniture and touches nothing. It stands up to 13 cm farther back than RoboCasa's own robot, whose place is closer to the counters than the HSR's base is wide; RoboCasa allows 20 cm. Not yet watched; code not yet reviewed.",
    "code_reviewed_by_human": false
   },
   "OpenBlenderLid": {

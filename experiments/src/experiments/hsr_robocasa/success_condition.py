@@ -6,6 +6,7 @@ loaded into, over the steps of a run.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from enum import StrEnum
 from functools import cached_property
 
 import mujoco
@@ -23,6 +24,20 @@ from semantic_digital_twin.world_description.world_entity import (
     Body,
     KinematicStructureEntity,
 )
+
+# %% RoboCasa's robot
+
+
+class RoboCasaRobotBody(StrEnum):
+    """
+    The bodies of RoboCasa's robot, by the names its simulation gives them.
+    """
+
+    BASE = "mobilebase0_base"
+    """
+    The mobile base, whose place RoboCasa's conditions on where the robot stands measure.
+    """
+
 
 # %% one step
 
@@ -65,6 +80,12 @@ class RoboCasaStep:
     touches: tuple[HandTouch, ...] = ()
     """
     Where the world's robot's hand touches other bodies.
+    """
+
+    base_pose: np.ndarray | None = None
+    """
+    Where the world's robot's base stands, as a homogeneous transformation in the
+    kitchen's frame, or ``None`` if the step does not say.
     """
 
 
@@ -118,10 +139,13 @@ class RoboCasaStepReading:
         self,
         *,
         hand: KinematicStructureEntity,
+        base: KinematicStructureEntity | None = None,
         touches: tuple[HandTouch, ...] = (),
     ) -> RoboCasaStep:
         """
         :param hand: The frame of the world's robot's hand.
+        :param base: The frame of the world's robot's base, or ``None`` to leave out
+            where it stands.
         :param touches: Where the hand touches other bodies.
         :return: The step holding the current state of :attr:`world`.
         """
@@ -141,6 +165,7 @@ class RoboCasaStepReading:
             positions=positions,
             hand_position=hand.global_pose.to_np()[:3, 3],
             touches=touches,
+            base_pose=None if base is None else base.global_pose.to_np(),
         )
 
 
@@ -197,6 +222,11 @@ class RoboCasaRunRecorder(SimulationStepObserver):
     The frame of the world's robot's hand.
     """
 
+    base: KinematicStructureEntity
+    """
+    The frame of the world's robot's base.
+    """
+
     hand_contacts: HandContacts
     """
     What the robot's hand touches.
@@ -211,6 +241,7 @@ class RoboCasaRunRecorder(SimulationStepObserver):
         self.steps.append(
             self.reading.read_step(
                 hand=self.hand,
+                base=self.base,
                 touches=self.hand_contacts.touches(simulator=simulator),
             )
         )
@@ -303,8 +334,8 @@ class RoboCasaSuccessCondition:
     once its environment went through the steps of a run, its fixtures updating their
     state after each, as after each of RoboCasa's own steps.
 
-    The environment's robot stands in for the world's robot by the position of its hand
-    and by what its hand touches.
+    The environment's robot stands in for the world's robot by where its base stands, by
+    the position of its hand and by what its hand touches.
     """
 
     environment: Any
@@ -351,7 +382,11 @@ class RoboCasaSuccessCondition:
         positions = self.environment.sim.data.qpos
         for address, value in step.positions.items():
             positions[address] = value
-        self.move_hand_to(position=step.hand_position)
+        if step.base_pose is None:
+            self.move_hand_to(position=step.hand_position, moved_body=self.robot_root)
+        else:
+            self.move_base_to(pose=step.base_pose)
+            self.move_hand_to(position=step.hand_position, moved_body=self.arm_mount)
         self.environment.sim.forward()
         self.environment.check_contact = ContactsInStep(
             environment=self.environment, step=step
@@ -359,15 +394,71 @@ class RoboCasaSuccessCondition:
         self.environment.update_state()
         del self.environment.check_contact
 
-    def move_hand_to(self, *, position: np.ndarray) -> None:
+    # %% placing RoboCasa's robot
+
+    @property
+    def hand_site(self) -> int:
         """
-        Move the environment's robot as a whole, without turning or bending it, so that
-        the hand RoboCasa's conditions measure from is at ``position``.
+        The id of the site RoboCasa's conditions on the gripper measure from.
+        """
+        return self.environment.robots[0].eef_site_id["right"]
+
+    @cached_property
+    def bodies_up_to_the_hand(self) -> list[int]:
+        """
+        The ids of the bodies of the environment's robot from its root to its hand.
+        """
+        model = self.environment.sim.model
+        body = model.site_bodyid[self.hand_site]
+        bodies = [body]
+        while model.body_parentid[body] != 0:
+            body = model.body_parentid[body]
+            bodies.append(body)
+        return bodies[::-1]
+
+    @property
+    def robot_root(self) -> int:
+        """
+        The id of the body that carries the whole of the environment's robot.
+        """
+        return self.bodies_up_to_the_hand[0]
+
+    @property
+    def arm_mount(self) -> int:
+        """
+        The id of the body on the base of the environment's robot that carries its arm.
+        """
+        base = self.environment.sim.model.body_name2id(RoboCasaRobotBody.BASE)
+        return self.bodies_up_to_the_hand[self.bodies_up_to_the_hand.index(base) + 1]
+
+    def move_base_to(self, *, pose: np.ndarray) -> None:
+        """
+        Move the environment's robot as a whole so that its base stands at ``pose``, a
+        homogeneous transformation in the kitchen's frame.
         """
         self.environment.sim.forward()
         model, data = self.environment.sim.model, self.environment.sim.data
-        hand_site = self.environment.robots[0].eef_site_id["right"]
-        robot_root = model.site_bodyid[hand_site]
-        while model.body_parentid[robot_root] != 0:
-            robot_root = model.body_parentid[robot_root]
-        model.body_pos[robot_root] += position - data.site_xpos[hand_site]
+        base = model.body_name2id(RoboCasaRobotBody.BASE)
+        root_rotation = data.body_xmat[self.robot_root].reshape(3, 3)
+        base_rotation = data.body_xmat[base].reshape(3, 3)
+        base_in_root = root_rotation.T @ (
+            data.body_xpos[base] - data.body_xpos[self.robot_root]
+        )
+        new_root_rotation = pose[:3, :3] @ base_rotation.T @ root_rotation
+        model.body_pos[self.robot_root] = pose[:3, 3] - new_root_rotation @ base_in_root
+        mujoco.mju_mat2Quat(
+            model.body_quat[self.robot_root], new_root_rotation.flatten()
+        )
+
+    def move_hand_to(self, *, position: np.ndarray, moved_body: int) -> None:
+        """
+        Move ``moved_body`` of the environment's robot with all it carries, without
+        turning or bending it, so that the hand RoboCasa's conditions measure from is at
+        ``position``.
+        """
+        self.environment.sim.forward()
+        model, data = self.environment.sim.model, self.environment.sim.data
+        parent_rotation = data.body_xmat[model.body_parentid[moved_body]].reshape(3, 3)
+        model.body_pos[moved_body] += parent_rotation.T @ (
+            position - data.site_xpos[self.hand_site]
+        )

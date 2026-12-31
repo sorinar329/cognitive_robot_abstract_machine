@@ -7,7 +7,7 @@ steps of a run.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import mujoco
 import numpy as np
@@ -33,6 +33,7 @@ from semantic_digital_twin.world_description.world_entity import Body
 from experiments.hsr_robocasa.robocasa_task import TaskObject
 from experiments.hsr_robocasa.success_condition import (
     HandTouch,
+    RoboCasaRobotBody,
     RoboCasaStep,
     RoboCasaStepReading,
     RoboCasaSuccessCondition,
@@ -465,4 +466,90 @@ def test_a_touch_on_the_coffee_machine_beside_its_start_button_does_not_meet_the
             coffee_machine_with_a_mug.step(touches=(beside_the_button,)),
             coffee_machine_with_a_mug.step(),
         ]
+    )
+
+
+# %% where the robot stands
+
+
+@pytest.fixture
+def navigation() -> ComposedTask:
+    """
+    A NavigateKitchen scene, whose condition asks where the robot's base stands.
+    """
+    from robocasa.models.scenes.scene_registry import LayoutType, StyleType
+
+    loader = RoboCasaDatasetLoader()
+    if not loader.directory.exists():
+        pytest.skip("RoboCasa assets not downloaded.")
+    environment = loader.build_task_environment(
+        task_name="NavigateKitchen",
+        layout_id=LayoutType.LAYOUT001,
+        style_id=StyleType.STYLE001,
+        seed=0,
+    )
+    return ComposedTask(
+        environment=environment,
+        task=loader.load_task_from_environment(environment=environment),
+    )
+
+
+def base_pose_at_the_target(
+    composed_task: ComposedTask, *, turned: float
+) -> np.ndarray:
+    """
+    :return: The pose of a base standing where the task sends the robot, turned by
+        ``turned`` radians from the way it is to face.
+    """
+    x, y, _ = composed_task.environment.target_pos
+    return HomogeneousTransformationMatrix3Dimensional.from_xyz_rpy(
+        x=x, y=y, yaw=composed_task.environment.target_ori[2] + turned
+    ).to_np()
+
+
+def test_a_base_standing_and_facing_as_asked_meets_the_condition(navigation):
+    pose = base_pose_at_the_target(navigation, turned=0.0)
+
+    assert navigation.is_met_after(steps=[replace(navigation.step(), base_pose=pose)])
+
+
+def test_a_base_standing_as_asked_but_facing_away_does_not_meet_the_condition(
+    navigation,
+):
+    pose = base_pose_at_the_target(navigation, turned=np.pi / 2)
+
+    assert not navigation.is_met_after(
+        steps=[replace(navigation.step(), base_pose=pose)]
+    )
+
+
+def test_a_base_where_the_robot_starts_does_not_meet_the_condition(navigation):
+    pose = navigation.task.robot_base_pose.to_np()
+
+    assert not navigation.is_met_after(
+        steps=[replace(navigation.step(), base_pose=pose)]
+    )
+
+
+def test_robocasas_robot_takes_both_the_base_and_the_hand_of_a_step(navigation):
+    """
+    The world's robot has other proportions than RoboCasa's, so its hand is elsewhere
+    above its base.
+    """
+    pose = base_pose_at_the_target(navigation, turned=0.3)
+    hand_position = pose[:3, 3] + [0.1, 0.4, 0.9]
+    condition = RoboCasaSuccessCondition(environment=navigation.environment)
+
+    condition.take(
+        step=replace(navigation.step(), base_pose=pose, hand_position=hand_position)
+    )
+
+    simulation = navigation.environment.sim
+    base = simulation.model.body_name2id(RoboCasaRobotBody.BASE)
+    assert np.allclose(simulation.data.body_xpos[base], pose[:3, 3], atol=1e-6)
+    assert np.allclose(
+        simulation.data.body_xmat[base].reshape(3, 3), pose[:3, :3], atol=1e-6
+    )
+    assert np.allclose(
+        simulation.data.site_xpos[condition.hand_site], hand_position, atol=1e-6
     )
