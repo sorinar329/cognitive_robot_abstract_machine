@@ -22,6 +22,7 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 
 from coraplex.plans.executors import (
+    PlanOutcome,
     KinematicallySimulatedPlanExecutor,
     PhysicallySimulatedPlanExecutor,
     PlanExecutor,
@@ -141,6 +142,23 @@ class RobotDemonstrationRosSession:
 
 
 # %% demonstrations
+
+
+@dataclass(kw_only=True)
+class DemonstrationOutcome:
+    """
+    How a run of a demonstration ended.
+    """
+
+    world: World
+    """
+    The world the demonstration acted on, as the run left it.
+    """
+
+    plan_outcome: PlanOutcome
+    """
+    How the plan ended: the first repetition that failed, or else the last one.
+    """
 
 
 @dataclass(kw_only=True)
@@ -430,10 +448,23 @@ class RobotDemonstration(ABC):
         Acquire a world, and perform the plan against it.
 
         :return: The world the demonstration acted on.
+        :raises PlanFailure: Why the plan failed, if a repetition of it did.
+        """
+        outcome = self.attempt()
+        outcome.plan_outcome.raise_if_failed()
+        return outcome.world
+
+    def attempt(self) -> DemonstrationOutcome:
+        """
+        Acquire a world, and perform the plan against it until a repetition fails.
+
+        :return: The world the demonstration acted on and how the plan ended, a failed
+            plan included.
         """
         try:
             world = self.acquire_world()
             self.start_simulation(world=world)
+            plan_outcome = PlanOutcome()
             for _ in range(self.repetitions):
                 executor = self.create_executor(world=world)
                 statechart = self.build_statechart(context=executor.context)
@@ -444,11 +475,13 @@ class RobotDemonstration(ABC):
                 )
                 with event_segmentation:
                     executor.compile(statechart=statechart)
-                    executor.execute()
+                    plan_outcome = executor.attempt()
                 executor.close()
+                if not plan_outcome.succeeded:
+                    break
         finally:
             self.tear_down()
-        return world
+        return DemonstrationOutcome(world=world, plan_outcome=plan_outcome)
 
     def tear_down(self) -> None:
         """
