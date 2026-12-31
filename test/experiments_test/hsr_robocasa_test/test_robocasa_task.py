@@ -16,6 +16,7 @@ from semantic_digital_twin.adapters.robocasa_dataset.mujoco_compat import (
 
 with robocasa_version_assertions_relaxed():
     pytest.importorskip("robocasa", reason="robocasa is not installed")
+    from robocasa.models.fixtures import FixtureType
 
 from coraplex.plans.context_extensions import RobotAccess
 from coraplex.robot_plans.plan_transformations import WatchThatTheGraspHoldsItsObject
@@ -33,7 +34,9 @@ from semantic_digital_twin.adapters.robocasa_dataset.loader import (
 from semantic_digital_twin.adapters.robocasa_dataset.semantics import (
     RoboCasaKitchenApplianceCategory,
 )
+from krrood_spatial_math.spatial_types_2_dimensional import Pose2Dimensional
 from semantic_digital_twin.world import World
+from semantic_digital_twin.world_description.world_entity import Body
 
 from experiments.hsr_robocasa.robocasa_task import HSRRoboCasaTask
 
@@ -141,3 +144,94 @@ def test_the_hsr_faces_the_way_robocasa_faces_its_robot(task, world):
     assert np.arctan2(world_T_robot[1, 0], world_T_robot[0, 0]) == pytest.approx(
         task.heading, abs=1e-6
     )
+
+
+# %% staying clear of furniture that stands out
+
+
+@pytest.fixture(scope="module")
+def fridge_parts(task, world) -> list[Body]:
+    """
+    The parts of the fridge, which stands out further than the counter to its left.
+    """
+    fridge = world.get_body_by_name(
+        name=task.environment.get_fixture(FixtureType.FRIDGE).root_body
+    )
+    return [
+        body
+        for body in world.get_kinematic_structure_entities_of_branch(root=fridge)
+        if isinstance(body, Body) and body.has_collision()
+    ]
+
+
+def distance_to_nearest(
+    *, bodies: list[Body], pose: Pose2Dimensional, world: World
+) -> float:
+    """
+    :return: How far ``pose`` is from the nearest of the boxes around ``bodies`` in the
+        floor plane.
+    """
+    position = np.array([float(pose.x), float(pose.y)])
+    distances = []
+    for body in bodies:
+        box = body.collision.bounding_box_collection_in_frame(
+            reference_frame=world.root
+        ).bounding_box()
+        low = np.array([box.min_x, box.min_y], dtype=float)
+        high = np.array([box.max_x, box.max_y], dtype=float)
+        distances.append(np.linalg.norm(np.clip(position, low, high) - position))
+    return float(min(distances))
+
+
+def test_the_hsr_stands_back_from_a_fridge_that_stands_out_beside_the_counter(
+    task, world, fridge_parts
+):
+    """
+    The kitchen's fridge stands to the right of the counter, along the kitchen's x-axis.
+    """
+    fridge_left = min(
+        task.extent_along(
+            direction=np.array([1.0, 0.0]), body=part, world=world
+        ).nearest
+        for part in fridge_parts
+    )
+    start = task.starting_pose(world=world)
+    beside_fridge = Pose2Dimensional.from_xy_yaw(
+        x=fridge_left - task.base_clearance,
+        y=float(start.y),
+        yaw=task.heading,
+        reference_frame=world.root,
+    )
+    base_radius = float(
+        task.robot_in(world=world)
+        .mobile_base.root.collision.bounding_box_collection_in_frame(
+            reference_frame=task.robot_in(world=world).root
+        )
+        .bounding_box()
+        .max_x
+    )
+
+    clear = task.standing_pose_clear_of_furniture(pose=beside_fridge, world=world)
+
+    assert (
+        distance_to_nearest(bodies=fridge_parts, pose=beside_fridge, world=world)
+        < base_radius
+    )
+    assert distance_to_nearest(
+        bodies=fridge_parts, pose=clear, world=world
+    ) == pytest.approx(base_radius + task.base_clearance)
+    assert float(clear.x) == pytest.approx(float(beside_fridge.x))
+
+
+def test_the_hsr_stays_where_no_furniture_is_in_its_way(task, world):
+    start = task.starting_pose(world=world)
+    farther_back = Pose2Dimensional.from_xy_yaw(
+        x=float(start.x),
+        y=float(start.y) - 1.0,
+        yaw=task.heading,
+        reference_frame=world.root,
+    )
+
+    clear = task.standing_pose_clear_of_furniture(pose=farther_back, world=world)
+
+    assert np.allclose(clear.to_np(), farther_back.to_np())

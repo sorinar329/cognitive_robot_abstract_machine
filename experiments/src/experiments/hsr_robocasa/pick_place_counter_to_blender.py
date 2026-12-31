@@ -21,11 +21,10 @@ from krrood_spatial_math.spatial_types import (
     HomogeneousTransformationMatrix3Dimensional,
     Pose3Dimensional,
 )
-from semantic_digital_twin.grasping.grasp_candidates import GraspCandidate
 from semantic_digital_twin.robots.robot_parts import Arm
-from semantic_digital_twin.semantic_annotations.mixins import IsGraspable
 from semantic_digital_twin.world import World
 from semantic_digital_twin.world_description.contact import ContactStiffness
+from semantic_digital_twin.world_description.geometry import VolumetricBoundingBox
 
 from experiments.hsr_robocasa.blender_pick_place import HSRBlenderPickPlaceTask
 
@@ -71,34 +70,11 @@ class PickPlaceCounterToBlender(HSRBlenderPickPlaceTask):
 
     # %% taking the fruit beside the blender
 
-    def grasp(self, *, graspable: IsGraspable) -> GraspCandidate:
+    def boxes_beside_object(self, *, world: World) -> list[VolumetricBoundingBox]:
         """
-        As :meth:`HSRPickPlaceTask.grasp`, moved sideways just as far from the blender
-        as the open hand needs to come down beside it.
+        :return: The box of the blender, next to which the fruit lies.
         """
-        world = graspable.root._world
-        world_T_middle = super().grasp(graspable=graspable).world_T_grasp
-        blender = self.extent(body=self.blender_in(world=world))
-        from_blender = float(
-            (world_T_middle.position.to_np()[:2] - blender.center.to_np()[:2])
-            @ self.leftwards
-        )
-        missing_room = max(
-            0.0, self.hand_distance_beside_blender(world=world) - abs(from_blender)
-        )
-        x, y = np.sign(from_blender) * missing_room * self.leftwards
-        world_T_grasp = (
-            HomogeneousTransformationMatrix3Dimensional.from_xyz_rpy(
-                x=x, y=y, reference_frame=world.root
-            )
-            @ world_T_middle.to_coordinate_change()
-        ).pose
-        return GraspCandidate(
-            graspable=graspable,
-            grasp_pose=world.transform(
-                spatial_object=world_T_grasp, target_frame=graspable.root
-            ),
-        )
+        return [self.extent(body=self.blender_in(world=world))]
 
     # %% where the fruit is let go
 
@@ -149,11 +125,9 @@ class PickPlaceCounterToBlender(HSRBlenderPickPlaceTask):
         :return: Where the fruit is, in the kitchen's frame, held at its middle, where
             the closing fingers bring it.
         """
-        fruit_T_grasp = (
-            super()
-            .grasp(graspable=self.graspable_in(world=world))
-            .grasp_pose.to_coordinate_change()
-        )
+        fruit_T_grasp = self.centred_grasp(
+            graspable=self.graspable_in(world=world)
+        ).grasp_pose.to_coordinate_change()
         return (grasp_pose.to_coordinate_change() @ fruit_T_grasp.inverse()).pose
 
     def held_depth_below_grasp(self, *, world: World) -> float:

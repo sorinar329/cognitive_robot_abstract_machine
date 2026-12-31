@@ -70,13 +70,14 @@ class OpenBlenderLid(HSRBlenderLidTask):
             front edge.
         """
         blender = self.environment.blender
-        blender_middle = self.extent(body=self.blender_in(world=world)).center.to_np()
+        blender_box = self.extent(body=self.blender_in(world=world))
+        blender_middle = blender_box.center.to_np()
         sink = world.get_body_by_name(
             name=self.environment.get_fixture(FixtureType.SINK, ref=blender).root_body
         )
         from_sink = blender_middle[:2] - self.extent(body=sink).center.to_np()[:2]
         sideways = np.sign(from_sink @ self.leftwards) * (
-            self.hand_distance_beside_blender(world=world) + self.side_clearance
+            self.hand_distance_beside(box=blender_box) + self.side_clearance
         )
         lid = self.extent_along_heading(body=self.moved_object, world=world)
         ahead = (
