@@ -581,6 +581,19 @@ class Mesh(Shape):
     """
 
     @property
+    def is_file_placeable_by_a_pose(self) -> bool:
+        """
+        Whether a pose places the file's vertices, once :attr:`scale` stretched them
+        along the file's axes, where this mesh lies: not if the mesh is turned within
+        its file and scaled unevenly.
+        """
+        scale = self.scale.to_np()
+        return bool(
+            np.allclose(self.file_T_mesh.to_np()[:3, :3], np.eye(3))
+            or np.allclose(scale, scale[0])
+        )
+
+    @property
     def file_origin(self) -> HomogeneousTransformationMatrix3Dimensional:
         """
         Where to place the file's vertices, once :attr:`scale` stretched them along the
@@ -590,11 +603,13 @@ class Mesh(Shape):
         :raises MeshFileNotPlaceableByAPose: If the mesh is turned within its file and
             scaled unevenly.
         """
+        if not self.is_file_placeable_by_a_pose:
+            raise MeshFileNotPlaceableByAPose(
+                file_name=self.filename, scale=self.scale.to_np()
+            )
         file_T_mesh = self.file_T_mesh.to_np()
         mesh_R_file = file_T_mesh[:3, :3].T
         scale = self.scale.to_np()
-        if not np.allclose(mesh_R_file, np.eye(3)) and not np.allclose(scale, scale[0]):
-            raise MeshFileNotPlaceableByAPose(file_name=self.filename, scale=scale)
         mesh_T_scaled_file = np.eye(4)
         mesh_T_scaled_file[:3, :3] = mesh_R_file
         mesh_T_scaled_file[:3, 3] = -scale * (mesh_R_file @ file_T_mesh[:3, 3])

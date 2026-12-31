@@ -294,7 +294,8 @@ class SphereToRos2Converter(ShapeToRos2Converter[Sphere]):
 @dataclass(kw_only=True)
 class FileMeshToRos2Converter(ShapeToRos2Converter[Mesh]):
     """
-    Converts a mesh to a marker that draws its file, placed at the mesh's file origin.
+    Converts a mesh to a marker that draws its file, placed at the mesh's file origin,
+    or that draws the mesh's own triangles where no pose places its file.
     """
 
     @classmethod
@@ -313,11 +314,20 @@ class FileMeshToRos2Converter(ShapeToRos2Converter[Mesh]):
     def convert(cls, *, data: Mesh) -> Marker:
         """
         :meth:`ShapeToRos2Converter.convert`, as a mesh resource marker at the mesh's
-        file origin.
+        file origin, or as the mesh's own triangles where no pose places its file.
 
-        A textured mesh is drawn with its embedded materials instead of its color.
+        A textured mesh drawn from its file is drawn with its embedded materials instead
+        of its color.
         """
         marker = super().convert(data=data)
+        if not data.is_file_placeable_by_a_pose:
+            marker.type = visualization_msgs.Marker.TRIANGLE_LIST
+            marker.scale.x = marker.scale.y = marker.scale.z = 1.0
+            marker.points = [
+                geometry_msgs.Point(x=float(x), y=float(y), z=float(z))
+                for x, y, z in data.mesh.vertices[data.mesh.faces].reshape(-1, 3)
+            ]
+            return marker
         marker.pose = PoseToRos2Converter.convert(data=data.file_origin.pose)
         marker.type = visualization_msgs.Marker.MESH_RESOURCE
         marker.mesh_resource = cls.mesh_resource_of(mesh=data)
