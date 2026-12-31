@@ -17,8 +17,6 @@ import numpy as np
 
 from krrood_spatial_math.spatial_types import Point3Dimensional, Pose3Dimensional
 from krrood_spatial_math.spatial_types_2_dimensional import Pose2Dimensional
-from semantic_digital_twin.grasping.grasp_candidates import GraspCandidate
-from semantic_digital_twin.semantic_annotations.mixins import IsGraspable
 from semantic_digital_twin.world import World
 from semantic_digital_twin.world_description.contact import ContactStiffness
 from semantic_digital_twin.world_description.geometry import VolumetricBoundingBox
@@ -55,10 +53,9 @@ class PackDessert(HSRPickPlaceTask):
     carried, in metres.
     """
 
-    lowest_grasp_height: float = 0.025
+    lowest_grasp_height: float | None = 0.025
     """
-    How far above the counter the HSR takes the dessert at least, in metres, so that the
-    fingertips of the pitched hand stay off the counter.
+    As :attr:`HSRPickPlaceTask.lowest_grasp_height`.
     """
 
     fingertip_stiffness: ContactStiffness = field(
@@ -118,17 +115,6 @@ class PackDessert(HSRPickPlaceTask):
         return [self.extent(body=self.container)]
 
     # %% taking the dessert
-
-    def centred_grasp(self, *, graspable: IsGraspable) -> GraspCandidate:
-        """
-        As :meth:`HSRPickPlaceTask.centred_grasp`, above the dessert's middle where that
-        is lower than :attr:`lowest_grasp_height`.
-        """
-        grasp = super().centred_grasp(graspable=graspable)
-        height = float(grasp.world_T_grasp.position.z) - self.counter_height
-        return self.moved_grasp(
-            grasp=grasp, z=max(0.0, self.lowest_grasp_height - height)
-        )
 
     def lift_distance(self) -> float:
         """
